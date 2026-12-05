@@ -337,6 +337,19 @@
           caixa.className = "msg";
         }
 
+        function nomeAbreviado(nome) {
+          if (!nome) return "—";
+          var partes = nome.trim().split(/\s+/);
+          if (partes.length <= 2) return partes.join(" ");
+          var particulas = ["de", "da", "do", "dos", "das", "e"];
+          var sobrenome = null;
+          for (var i = 1; i < partes.length; i++) {
+            if (particulas.indexOf(partes[i].toLowerCase()) === -1) { sobrenome = partes[i]; break; }
+          }
+          if (!sobrenome) return partes[0];
+          return partes[0] + " " + sobrenome;
+        }
+
         function formatarData(valor) {
           if (!valor) return "—";
           var d = new Date(valor);
@@ -479,7 +492,7 @@
               var tdNome2 = document.createElement("td");
               tdNome2.setAttribute("data-label", "Nome");
               var spanNome = document.createElement("span");
-              spanNome.textContent = v.nome || "—";
+              spanNome.textContent = nomeAbreviado(v.nome);
               tdNome2.appendChild(spanNome);
               if (v.ehAdmin) {
                 var selo = document.createElement("span");

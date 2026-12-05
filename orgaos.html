@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Órgãos e Siglas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* Phone tap targets: at least 32px tall. */
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      a.nav-link { display: inline-flex; align-items: center; min-height: 2rem; padding: 0.25rem 0.5rem; }
+
+      /* Estilos base da página (mesmo visual da Gestão de Vistoriadores).
+         Valem mesmo se a CDN do Tailwind não carregar. */
+      body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; }
+      .wrap { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1rem; }
+      .cabecalho { background: #1e40af; color: #fff; text-align: center; padding: 1.5rem 1.25rem; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+      .cabecalho .linha1 { font-size: .875rem; font-weight: 600; letter-spacing: .1em; margin: 0; }
+      .cabecalho .linha2 { font-size: .875rem; letter-spacing: .1em; color: #bfdbfe; margin: .25rem 0 0; }
+      .cabecalho h1 { font-size: 1.875rem; font-weight: 700; letter-spacing: .025em; margin: .75rem 0 0; }
+      .cartao { background: #fff; border-radius: 0.75rem; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); margin-top: 1.25rem; }
+      .cartao.lista-cartao { margin-top: 1rem; }
+      #busca { width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 1rem; margin-top: 0.5rem; background: #fff; color: #0f172a; box-sizing: border-box; }
+      #lista { list-style: none; margin: 0; padding: 0; }
+      #lista li { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid #e2e8f0; }
+      #lista li:last-child { border-bottom: none; }
+      .sigla-badge { display: inline-flex; min-width: 4.5rem; align-items: center; justify-content: center; background: #1e40af; color: #fff; font-weight: 700; font-size: .875rem; letter-spacing: .05em; padding: 0.375rem 0.75rem; border-radius: 0.375rem; }
+      .nota-admin { border-top: 1px solid #e2e8f0; margin-top: 1rem; padding-top: 1rem; font-size: .875rem; color: #64748b; }
+      .rodape { text-align: center; font-style: italic; color: #64748b; font-size: .875rem; margin-top: 2rem; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0f172a; color: #f1f5f9; }
+        .cabecalho { background: #1e3a8a; }
+        .cartao { background: #1e293b; }
+        #busca { background: #334155; border-color: #475569; color: #f1f5f9; }
+        #lista li { border-bottom-color: #334155; }
+        .nota-admin { border-top-color: #334155; }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-sans antialiased">
+
+    <div class="wrap mx-auto w-full max-w-3xl px-4 py-6 sm:py-8">
+
+      <!-- Links de navegação -->
+      <nav class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <a class="nav-link text-blue-700 dark:text-blue-300 underline hover:text-blue-900 dark:hover:text-blue-100"
+           href="https://winxester22.github.io/ficha-cadastral-site/gestao.html">&larr; Voltar para a gestão</a>
+        <a class="nav-link text-blue-700 dark:text-blue-300 underline hover:text-blue-900 dark:hover:text-blue-100"
+           href="https://winxester22.github.io/ficha-cadastral-site/">&larr; Voltar para o formulário</a>
+      </nav>
+
+      <!-- Cabeçalho institucional -->
+      <header class="cabecalho rounded-xl bg-blue-800 dark:bg-blue-900 px-5 py-6 text-center text-white shadow">
+        <p class="linha1 text-xs sm:text-sm font-semibold tracking-widest uppercase">PREFEITURA MUNICIPAL DE DOURADOS</p>
+        <p class="linha2 mt-1 text-xs sm:text-sm tracking-widest uppercase text-blue-200">SECRETARIA MUNICIPAL DE FAZENDA</p>
+        <h1 class="mt-3 text-2xl sm:text-3xl font-bold tracking-wide">ÓRGÃOS E SIGLAS</h1>
+      </header>
+
+      <!-- Busca -->
+      <section class="cartao mt-6 rounded-xl bg-white dark:bg-slate-800 p-5 shadow">
+        <label for="busca" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Buscar órgão ou sigla</label>
+        <input id="busca" type="search" autocomplete="off" placeholder="Digite a sigla (ex.: PMD) ou parte do nome do órgão"
+               class="mt-2 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-3 py-2 text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-800" />
+      </section>
+
+      <!-- Lista de órgãos -->
+      <section class="cartao lista-cartao mt-4 rounded-xl bg-white dark:bg-slate-800 p-5 shadow">
+        <ul id="lista" class="divide-y divide-slate-200 dark:divide-slate-700"></ul>
+        <p id="vazio" hidden class="py-6 text-center text-slate-500 dark:text-slate-400">Nenhum órgão encontrado para essa busca.</p>
+        <p class="nota-admin mt-4 border-t border-slate-200 dark:border-slate-700 pt-4 text-sm text-slate-500 dark:text-slate-400">Novos órgãos são adicionados pelo administrador.</p>
+      </section>
+
+      <!-- Rodapé -->
+      <footer class="mt-8 pb-4 text-center">
+        <p class="rodape text-sm italic text-slate-500 dark:text-slate-400">Site criado por Adriano Siqueira de Souza</p>
+      </footer>
+
+    </div>
+
+    <script>
+      var ORGAOS = [
+        { sigla: "PMD", nome: "Prefeitura Municipal de Dourados" }
+      ];
+
+      var lista = document.getElementById("lista");
+      var vazio = document.getElementById("vazio");
+      var busca = document.getElementById("busca");
+
+      function normalizar(texto) {
+        return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      }
+
+      function renderizar(filtro) {
+        var termo = normalizar(filtro.trim());
+        var resultados = ORGAOS.filter(function (orgao) {
+          return normalizar(orgao.sigla).indexOf(termo) !== -1 ||
+                 normalizar(orgao.nome).indexOf(termo) !== -1;
+        });
+
+        lista.innerHTML = "";
+        resultados.forEach(function (orgao) {
+          var li = document.createElement("li");
+          li.className = "flex items-center gap-4 py-3";
+
+          var sigla = document.createElement("span");
+          sigla.className = "sigla-badge inline-flex min-w-[4.5rem] items-center justify-center rounded-md bg-blue-800 dark:bg-blue-700 px-3 py-1.5 text-sm font-bold tracking-wide text-white";
+          sigla.textContent = orgao.sigla;
+
+          var nome = document.createElement("span");
+          nome.className = "text-base text-slate-800 dark:text-slate-100";
+          nome.textContent = orgao.nome;
+
+          li.appendChild(sigla);
+          li.appendChild(nome);
+          lista.appendChild(li);
+        });
+
+        vazio.hidden = resultados.length > 0;
+      }
+
+      busca.addEventListener("input", function () {
+        renderizar(busca.value);
+      });
+
+      renderizar("");
+    </script>
+  </body>
+</html>

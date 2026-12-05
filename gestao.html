@@ -82,6 +82,15 @@
         padding: 0.55rem 1.15rem; border-radius: 0.5rem; min-height: 2.5rem;
       }
       .btn-vistorias:hover { background: var(--accent-hover); }
+      .btn-orgaos {
+        display: inline-flex; align-items: center;
+        background: var(--surface); color: var(--text);
+        border: 1px solid var(--border);
+        font-weight: 600; font-size: 1rem; text-decoration: none;
+        padding: 0.55rem 1.15rem; border-radius: 0.5rem; min-height: 2.5rem;
+      }
+      .btn-orgaos:hover { background: var(--surface-2); }
+      .sigla-link { color: var(--accent); font-weight: 700; text-decoration: underline; }
       header.topo p { margin: 0; color: var(--text-2); font-size: 0.95rem; }
       .sessao {
         display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
@@ -219,6 +228,7 @@
         <div class="topo-linha">
           <h1>Gestão de Vistoriadores — Ficha Cadastral Dourados</h1>
           <a class="btn-vistorias" href="https://winxester22.github.io/ficha-cadastral-site/vistorias.html">Vistorias</a>
+          <a class="btn-orgaos" href="https://winxester22.github.io/ficha-cadastral-site/orgaos.html">Órgãos e siglas</a>
         </div>
         <p>Cadastro e gerenciamento dos logins de vistoriador. Acesso restrito ao administrador.</p>
         <div class="sessao" id="sessao-info" hidden>
@@ -341,6 +351,10 @@
         var SUPABASE_URL = "https://dyvltdsbcpzbrhkypxqg.supabase.co";
         var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5dmx0ZHNiY3B6YnJoa3lweHFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzI1NDUsImV4cCI6MjExMjAwODU0NX0.dWU7Y5sx0t0ftZzJGLw8DfzKbI34fXdJFbwagKRFfUA";
         var FUNCTION_URL = SUPABASE_URL + "/functions/v1/admin-vistoriadores";
+        var ORGAOS_URL = "https://winxester22.github.io/ficha-cadastral-site/orgaos.html";
+        var SIGLAS_ORGAOS = {
+          "Prefeitura Municipal de Dourados": "PMD"
+        };
 
         var sb = null;
         if (window.supabase && window.supabase.createClient) {
@@ -543,7 +557,19 @@
                 tdNome2.appendChild(selo);
               }
               tr.appendChild(tdNome2);
-              tr.appendChild(celula("Órgão", v.orgao || "—"));
+              var tdOrgao2 = document.createElement("td");
+              tdOrgao2.setAttribute("data-label", "Órgão");
+              var sigla = v.orgao ? SIGLAS_ORGAOS[v.orgao] : null;
+              if (sigla) {
+                var linkSigla = document.createElement("a");
+                linkSigla.className = "sigla-link";
+                linkSigla.href = ORGAOS_URL;
+                linkSigla.textContent = sigla;
+                tdOrgao2.appendChild(linkSigla);
+              } else {
+                tdOrgao2.textContent = v.orgao || "—";
+              }
+              tr.appendChild(tdOrgao2);
             }
 
             tr.appendChild(celula("E-mail", v.email || "—"));

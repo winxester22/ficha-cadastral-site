@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Gestão de Vistorias</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+if (window.tailwind) {
+  tailwind.config = {
+    darkMode: 'media',
+    theme: {
+      extend: {
+        colors: {
+          prefeitura: { 50:'#eef4fb',100:'#d9e6f5',600:'#1d4e7e',700:'#173f66',800:'#122f4d',900:'#0d2339' },
+          ouro: '#c5a880'
+        },
+        fontFamily: { sans: ['Inter','system-ui','-apple-system','Segoe UI','Roboto','sans-serif'] }
+      }
+    }
+  };
+}
+</script>
+<style>
+  *{box-sizing:border-box}
+  /* Estado inicial não depende da CDN: garante que seções ocultas fiquem ocultas mesmo se o Tailwind falhar */
+  .hidden{display:none !important}
+  [hidden]{display:none !important}
+  body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  button,[role="button"],select,input{ min-height:44px; }
+  .thumb{ transition: transform .15s ease, box-shadow .15s ease; }
+  .thumb:hover{ transform: translateY(-1px); box-shadow:0 8px 20px rgba(0,0,0,.18); }
+  @media (prefers-reduced-motion: reduce){ .thumb{transition:none} .thumb:hover{transform:none} }
+</style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
+
+<!-- CABEÇALHO INSTITUCIONAL -->
+<header class="bg-prefeitura-800 dark:bg-prefeitura-900 text-white shadow-md">
+  <div class="max-w-6xl mx-auto px-4 pt-5 pb-5 text-center">
+    <p class="text-[11px] sm:text-xs font-semibold tracking-[0.18em] uppercase text-white/90">Prefeitura Municipal de Dourados</p>
+    <p class="text-[11px] sm:text-xs tracking-[0.14em] uppercase text-white/70 mt-0.5">Secretaria Municipal de Fazenda</p>
+    <div class="w-12 h-[3px] bg-ouro mx-auto my-3 rounded-full"></div>
+    <h1 class="text-xl sm:text-2xl font-extrabold tracking-wide uppercase">Gestão de Vistorias</h1>
+    <p class="text-sm text-white/75 mt-1">Fichas de vistoria guardadas no servidor</p>
+  </div>
+  <!-- Barra de navegação (visível após login) -->
+  <div id="topNav" class="hidden border-t border-white/15 bg-black/10">
+    <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center gap-2 sm:gap-3">
+      <a href="https://winxester22.github.io/ficha-cadastral-site/gestao.html" class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-sm font-medium text-white">← Voltar para a gestão</a>
+      <a href="https://winxester22.github.io/ficha-cadastral-site/" class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-sm font-medium text-white">Voltar para o formulário</a>
+      <span class="flex-1"></span>
+      <span id="userInfo" class="text-xs sm:text-sm text-white/80 truncate max-w-[220px]"></span>
+      <button id="btnSair" class="min-h-[36px] px-3 py-1.5 rounded-md bg-white text-prefeitura-800 text-sm font-semibold hover:bg-slate-100">Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 sm:py-8">
+
+  <!-- LOGIN -->
+  <section id="loginView" class="max-w-md mx-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-7">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Entrar</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Use o seu e-mail e a sua senha para acessar o painel. Acesso restrito ao administrador e aos supervisores.</p>
+      <form id="loginForm" class="mt-5 space-y-4">
+        <div>
+          <label for="loginEmail" class="block text-sm font-medium mb-1.5">E-mail</label>
+          <input id="loginEmail" type="email" required autocomplete="email" placeholder="seu@email.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-[15px] outline-none focus:ring-2 focus:ring-prefeitura-600 focus:border-prefeitura-600" />
+        </div>
+        <div>
+          <label for="loginSenha" class="block text-sm font-medium mb-1.5">Senha</label>
+          <input id="loginSenha" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-[15px] outline-none focus:ring-2 focus:ring-prefeitura-600 focus:border-prefeitura-600" />
+        </div>
+        <div id="loginError" class="hidden text-sm rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 px-3.5 py-2.5"></div>
+        <button id="btnEntrar" type="submit" class="w-full min-h-[46px] rounded-lg bg-prefeitura-700 hover:bg-prefeitura-800 text-white font-semibold text-[15px] disabled:opacity-60">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- SEM ACESSO -->
+  <section id="noAccessView" class="hidden max-w-md mx-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-amber-200 dark:border-amber-900/60 p-6 sm:p-7 text-center">
+      <div class="w-12 h-12 mx-auto rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-2xl" aria-hidden="true">🔒</div>
+      <h2 class="text-lg font-bold mt-4">Você não tem acesso a esta página.</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mt-2">Só o administrador e os supervisores usam este painel. Se você precisa de acesso, fale com o administrador.</p>
+      <button id="btnSairSemAcesso" class="mt-5 min-h-[44px] px-5 rounded-lg border border-slate-300 dark:border-slate-700 font-medium hover:bg-slate-50 dark:hover:bg-slate-800">Sair</button>
+    </div>
+  </section>
+
+  <!-- PAINEL -->
+  <section id="appView" class="hidden space-y-5">
+
+    <!-- Mensagens -->
+    <div id="msgBox" class="hidden text-sm rounded-lg px-4 py-3 border"></div>
+
+    <!-- FILTROS -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <h2 class="text-base font-bold">Fichas no servidor</h2>
+        <span id="papelBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-prefeitura-50 dark:bg-slate-800 text-prefeitura-700 dark:text-prefeitura-100 border border-prefeitura-100 dark:border-slate-700"></span>
+        <span class="flex-1"></span>
+        <span id="countText" class="text-sm text-slate-600 dark:text-slate-400 font-medium"></span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_220px_190px_auto] gap-3">
+        <div>
+          <label for="filtroBusca" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Buscar por inscrição</label>
+          <input id="filtroBusca" type="search" placeholder="Ex.: 123456" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-[15px] outline-none focus:ring-2 focus:ring-prefeitura-600" />
+        </div>
+        <div>
+          <label for="filtroVistoriador" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Vistoriador</label>
+          <select id="filtroVistoriador" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-[15px] outline-none focus:ring-2 focus:ring-prefeitura-600">
+            <option value="">Todos</option>
+          </select>
+        </div>
+        <div>
+          <label for="filtroPeriodo" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Período</label>
+          <select id="filtroPeriodo" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-[15px] outline-none focus:ring-2 focus:ring-prefeitura-600">
+            <option value="1">Hoje</option>
+            <option value="7">Últimos 7 dias</option>
+            <option value="30" selected>Últimos 30 dias</option>
+            <option value="0">Tudo</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button id="btnAtualizar" class="w-full sm:w-auto min-h-[46px] px-5 rounded-lg bg-prefeitura-700 hover:bg-prefeitura-800 text-white font-semibold disabled:opacity-60">Atualizar</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">São mostradas até 100 fichas por vez, das mais recentes para as mais antigas.</p>
+    </div>
+
+    <!-- CONFIRMAÇÃO DE EXCLUSÃO -->
+    <div id="deleteConfirm" class="hidden bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-900 rounded-xl p-4 sm:p-5">
+      <p class="font-semibold text-red-800 dark:text-red-200">Excluir esta ficha do servidor? As fotos dela também serão apagadas.</p>
+      <p id="deleteConfirmInfo" class="text-sm text-red-700/80 dark:text-red-300/80 mt-1"></p>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button id="btnConfirmarExcluir" class="min-h-[44px] px-5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-60">Sim, excluir</button>
+        <button id="btnCancelarExcluir" class="min-h-[44px] px-5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-medium">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- ESTADO / CARREGANDO -->
+    <div id="loadingBox" class="hidden bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">Carregando fichas…</div>
+    <div id="emptyBox" class="hidden bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center">
+      <p class="font-semibold">Nenhuma ficha encontrada</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Tente mudar a busca, o vistoriador ou o período.</p>
+    </div>
+
+    <!-- TABELA (desktop) -->
+    <div id="tableWrap" class="hidden md:block bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-slate-50 dark:bg-slate-800/70 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <th class="px-4 py-3 font-semibold">Data</th>
+            <th class="px-4 py-3 font-semibold">Inscrição</th>
+            <th class="px-4 py-3 font-semibold">Vistoriador</th>
+            <th class="px-4 py-3 font-semibold text-right">Área total</th>
+            <th class="px-4 py-3 font-semibold text-center">Unidades</th>
+            <th class="px-4 py-3 font-semibold text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyFichas" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+      </table>
+    </div>
+
+    <!-- CARDS (mobile) -->
+    <div id="cardsWrap" class="md:hidden space-y-3"></div>
+
+    <!-- DETALHES DA FICHA -->
+    <div id="detailsSection" class="hidden bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-4 sm:px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+        <h3 class="text-base font-bold">Detalhes da ficha</h3>
+        <span id="detInscricaoBadge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800"></span>
+        <span class="flex-1"></span>
+        <button id="btnFecharDetalhes" class="min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium">Fechar</button>
+      </div>
+      <div id="detailsBody" class="p-4 sm:p-5"></div>
+    </div>
+
+  </section>
+</main>
+
+<footer class="py-6 px-4 text-center">
+  <p class="text-sm text-slate-500 dark:text-slate-400"><em>Site criado por Adriano Siqueira de Souza</em></p>
+</footer>
+
+<!-- LIGHTBOX DE FOTO -->
+<div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col">
+  <div class="flex items-center justify-end p-3">
+    <button id="btnFecharFoto" class="min-h-[44px] px-4 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium">Fechar ✕</button>
+  </div>
+  <div class="flex-1 flex items-center justify-center p-4 overflow-auto">
+    <img id="lightboxImg" alt="Foto da vistoria ampliada" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl" />
+  </div>
+</div>
+
+<script>
+(function(){
+  var SUPABASE_URL = 'https://dyvltdsbcpzbrhkypxqg.supabase.co';
+  var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5dmx0ZHNiY3B6YnJoa3lweHFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzI1NDUsImV4cCI6MjExMjAwODU0NX0.dWU7Y5sx0t0ftZzJGLw8DfzKbI34fXdJFbwagKRFfUA';
+  var FUNCTION_URL = SUPABASE_URL + '/functions/v1/admin-vistoriadores';
+
+  if(!window.supabase || !window.supabase.createClient){
+    var le = document.getElementById('loginError');
+    if(le){ le.textContent = 'Não foi possível carregar a biblioteca de acesso. Confira a conexão e recarregue a página.'; le.classList.remove('hidden'); }
+    return;
+  }
+  var sb = window.supabase.createClient(SUPABASE_URL, ANON_KEY);
+
+  var state = {
+    session: null,
+    ehAdmin: false,
+    papel: null,
+    vistoriadores: [],
+    fichas: [],
+    pendingDelete: null,
+    fichaAbertaId: null
+  };
+
+  // Elementos
+  var loginView = document.getElementById('loginView');
+  var appView = document.getElementById('appView');
+  var noAccessView = document.getElementById('noAccessView');
+  var topNav = document.getElementById('topNav');
+  var userInfo = document.getElementById('userInfo');
+  var loginForm = document.getElementById('loginForm');
+  var loginError = document.getElementById('loginError');
+  var btnEntrar = document.getElementById('btnEntrar');
+  var msgBox = document.getElementById('msgBox');
+  var filtroBusca = document.getElementById('filtroBusca');
+  var filtroVistoriador = document.getElementById('filtroVistoriador');
+  var filtroPeriodo = document.getElementById('filtroPeriodo');
+  var btnAtualizar = document.getElementById('btnAtualizar');
+  var countText = document.getElementById('countText');
+  var papelBadge = document.getElementById('papelBadge');
+  var tbody = document.getElementById('tbodyFichas');
+  var tableWrap = document.getElementById('tableWrap');
+  var cardsWrap = document.getElementById('cardsWrap');
+  var loadingBox = document.getElementById('loadingBox');
+  var emptyBox = document.getElementById('emptyBox');
+  var deleteConfirm = document.getElementById('deleteConfirm');
+  var deleteConfirmInfo = document.getElementById('deleteConfirmInfo');
+  var detailsSection = document.getElementById('detailsSection');
+  var detailsBody = document.getElementById('detailsBody');
+  var detInscricaoBadge = document.getElementById('detInscricaoBadge');
+  var lightbox = document.getElementById('lightbox');
+  var lightboxImg = document.getElementById('lightboxImg');
+
+  function esc(s){
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+  }
+  function fmtData(iso){
+    if(!iso) return '—';
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  }
+  function fmtDataCurta(iso){
+    if(!iso) return '—';
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('pt-BR');
+  }
+  function fmtArea(v){
+    if(v === null || v === undefined || v === '') return '—';
+    var n = Number(v);
+    if(isNaN(n)) return esc(v);
+    return n.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' m²';
+  }
+  function fmtNum(v){
+    if(v === null || v === undefined || v === '') return '—';
+    var n = Number(v);
+    if(isNaN(n)) return esc(v);
+    return n.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+  function nomeVistoriador(f){
+    return f.vistoriadorNome || f.vistoriadorEmail || '—';
+  }
+  function qtdUnidades(f){
+    if (Array.isArray(f.unidades)) return f.unidades.length;
+    if (typeof f.unidades === 'number') return f.unidades;
+    if (f.unidades != null && !isNaN(Number(f.unidades))) return Number(f.unidades);
+    return '—';
+  }
+
+  function mostrarMsg(texto, tipo){
+    msgBox.classList.remove('hidden');
+    msgBox.textContent = texto;
+    if(tipo === 'erro'){
+      msgBox.className = 'text-sm rounded-lg px-4 py-3 border bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300';
+    } else if(tipo === 'ok'){
+      msgBox.className = 'text-sm rounded-lg px-4 py-3 border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300';
+    } else {
+      msgBox.className = 'text-sm rounded-lg px-4 py-3 border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
+    }
+  }
+  function limparMsg(){ msgBox.classList.add('hidden'); msgBox.textContent=''; }
+
+  function mostrarTela(qual){
+    loginView.classList.toggle('hidden', qual !== 'login');
+    appView.classList.toggle('hidden', qual !== 'app');
+    noAccessView.classList.toggle('hidden', qual !== 'sem-acesso');
+    topNav.classList.toggle('hidden', qual === 'login');
+    if(qual !== 'login' && state.session && state.session.user){
+      userInfo.textContent = state.session.user.email || '';
+    }
+  }
+
+  async function chamarFuncao(corpo){
+    var sess = state.session;
+    if(!sess){
+      var res = await sb.auth.getSession();
+      sess = res.data.session;
+      state.session = sess;
+    }
+    if(!sess) throw new Error('Sessão expirada. Entre novamente.');
+    var resp = await fetch(FUNCTION_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': ANON_KEY,
+        'Authorization': 'Bearer ' + sess.access_token
+      },
+      body: JSON.stringify(corpo)
+    });
+    var data = null;
+    try { data = await resp.json(); } catch(e){ data = null; }
+    return { status: resp.status, data: data };
+  }
+
+  // ---------- Login ----------
+  loginForm.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    loginError.classList.add('hidden');
+    var email = document.getElementById('loginEmail').value.trim();
+    var senha = document.getElementById('loginSenha').value;
+    btnEntrar.disabled = true;
+    btnEntrar.textContent = 'Entrando…';
+    try {
+      var res = await sb.auth.signInWithPassword({ email: email, password: senha });
+      if(res.error) throw res.error;
+      state.session = res.data.session;
+      await iniciarPainel();
+    } catch(err){
+      loginError.textContent = (err && err.message) ? traduzErro(err.message) : 'Não foi possível entrar. Confira o e-mail e a senha.';
+      loginError.classList.remove('hidden');
+    } finally {
+      btnEntrar.disabled = false;
+      btnEntrar.textContent = 'Entrar';
+    }
+  });
+  function traduzErro(m){
+    if(/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+    if(/email not confirmed/i.test(m)) return 'Este e-mail ainda não foi confirmado.';
+    return m;
+  }
+
+  async function sair(){
+    try { await sb.auth.signOut(); } catch(e){}
+    state.session = null; state.ehAdmin = false; state.papel = null;
+    state.fichas = []; state.pendingDelete = null;
+    detailsSection.classList.add('hidden');
+    deleteConfirm.classList.add('hidden');
+    mostrarTela('login');
+  }
+  document.getElementById('btnSair').addEventListener('click', sair);
+  document.getElementById('btnSairSemAcesso').addEventListener('click', sair);
+
+  // ---------- Painel ----------
+  async function iniciarPainel(){
+    limparMsg();
+    // Primeiro: listar (papel + vistoriadores). 403 = sem acesso.
+    var r;
+    try {
+      r = await chamarFuncao({ acao: 'listar' });
+    } catch(err){
+      mostrarTela('app');
+      mostrarMsg('Não foi possível falar com o servidor. Tente atualizar a página.', 'erro');
+      return;
+    }
+    if(r.status === 403 || (r.data && r.data.ok === false && r.status === 403)){
+      mostrarTela('sem-acesso');
+      return;
+    }
+    if(!r.data || r.data.ok === false){
+      // Se a função sinalizar falta de permissão no corpo, trata como sem acesso
+      var papelTmp = r.data && r.data.papelDoUsuario;
+      if(papelTmp === 'vistoriador'){
+        mostrarTela('sem-acesso');
+        return;
+      }
+      mostrarTela('app');
+      mostrarMsg((r.data && (r.data.erro || r.data.error || r.data.mensagem)) || 'Não foi possível carregar os dados do painel.', 'erro');
+      return;
+    }
+    state.papel = r.data.papelDoUsuario || null;
+    state.ehAdmin = !!r.data.ehAdmin;
+    state.vistoriadores = Array.isArray(r.data.vistoriadores) ? r.data.vistoriadores : [];
+
+    // Só admin e supervisor usam o painel
+    if(state.papel === 'vistoriador' && !state.ehAdmin){
+      mostrarTela('sem-acesso');
+      return;
+    }
+
+    // Badge do papel
+    if(state.ehAdmin || state.papel === 'admin'){
+      papelBadge.textContent = 'Administrador';
+      papelBadge.classList.remove('hidden');
+    } else if(state.papel === 'supervisor'){
+      papelBadge.textContent = 'Supervisor';
+      papelBadge.classList.remove('hidden');
+    } else {
+      papelBadge.classList.add('hidden');
+    }
+
+    // Preenche filtro de vistoriador (mantém seleção se ainda existir)
+    var selAtual = filtroVistoriador.value;
+    filtroVistoriador.innerHTML = '<option value="">Todos</option>';
+    state.vistoriadores.forEach(function(v){
+      var opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = v.nome || v.email || v.id;
+      filtroVistoriador.appendChild(opt);
+    });
+    if(selAtual){
+      var existe = state.vistoriadores.some(function(v){ return String(v.id) === String(selAtual); });
+      if(existe) filtroVistoriador.value = selAtual;
+    }
+
+    mostrarTela('app');
+    await carregarFichas();
+  }
+
+  async function carregarFichas(){
+    limparMsg();
+    loadingBox.classList.remove('hidden');
+    emptyBox.classList.add('hidden');
+    tableWrap.classList.add('hidden');
+    tableWrap.classList.remove('md:block');
+    cardsWrap.innerHTML = '';
+    btnAtualizar.disabled = true;
+    try {
+      var corpo = {
+        acao: 'listar-fichas',
+        busca: filtroBusca.value.trim(),
+        vistoriadorId: filtroVistoriador.value ? filtroVistoriador.value : null,
+        periodoDias: Number(filtroPeriodo.value || 0),
+        limite: 100
+      };
+      var r = await chamarFuncao(corpo);
+      if(r.status === 403){ mostrarTela('sem-acesso'); return; }
+      if(!r.data || r.data.ok === false){
+        throw new Error((r.data && (r.data.erro || r.data.error || r.data.mensagem)) || 'Erro ao listar as fichas.');
+      }
+      state.fichas = Array.isArray(r.data.fichas) ? r.data.fichas : [];
+      renderFichas();
+    } catch(err){
+      mostrarMsg(err.message || 'Não foi possível carregar as fichas.', 'erro');
+      countText.textContent = '';
+    } finally {
+      loadingBox.classList.add('hidden');
+      btnAtualizar.disabled = false;
+    }
+  }
+
+  function renderFichas(){
+    var lista = state.fichas;
+    countText.textContent = lista.length === 1 ? '1 ficha encontrada' : lista.length + ' fichas encontradas';
+    if(lista.length === 0){
+      emptyBox.classList.remove('hidden');
+      tableWrap.classList.add('hidden'); tableWrap.classList.remove('md:block');
+      cardsWrap.innerHTML = '';
+      return;
+    }
+    emptyBox.classList.add('hidden');
+
+    // Tabela desktop
+    tbody.innerHTML = lista.map(function(f){
+      var excluirBtn = state.ehAdmin
+        ? '<button data-excluir="' + esc(f.id) + '" class="min-h-[36px] px-3 rounded-lg border border-red-300 dark:border-red-900 text-red-600 dark:text-red-400 text-sm font-medium hover:bg-red-50 dark:hover:bg-red-950/40 ml-1.5">Excluir</button>'
+        : '';
+      return '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">'
+        + '<td class="px-4 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">' + esc(fmtData(f.criadoEm)) + '</td>'
+        + '<td class="px-4 py-3 font-mono font-semibold">' + esc(f.inscricao || '—') + '</td>'
+        + '<td class="px-4 py-3">' + esc(nomeVistoriador(f)) + '</td>'
+        + '<td class="px-4 py-3 text-right whitespace-nowrap">' + esc(fmtArea(f.areaTotal)) + '</td>'
+        + '<td class="px-4 py-3 text-center">' + esc(qtdUnidades(f)) + '</td>'
+        + '<td class="px-4 py-3 text-right whitespace-nowrap">'
+        +   '<button data-ver="' + esc(f.id) + '" class="min-h-[36px] px-3.5 rounded-lg bg-prefeitura-700 hover:bg-prefeitura-800 text-white text-sm font-semibold">Ver</button>'
+        +   excluirBtn
+        + '</td></tr>';
+    }).join('');
+    tableWrap.classList.remove('hidden'); tableWrap.classList.add('md:block');
+
+    // Cards mobile
+    cardsWrap.innerHTML = lista.map(function(f){
+      var excluirBtn = state.ehAdmin
+        ? '<button data-excluir="' + esc(f.id) + '" class="flex-1 min-h-[44px] px-3 rounded-lg border border-red-300 dark:border-red-900 text-red-600 dark:text-red-400 font-medium">Excluir</button>'
+        : '';
+      return '<article class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">'
+        + '<div class="flex items-start justify-between gap-3">'
+        +   '<div><p class="text-xs uppercase tracking-wide text-slate-500">Inscrição</p><p class="font-mono font-bold text-[15px]">' + esc(f.inscricao || '—') + '</p></div>'
+        +   '<span class="text-xs text-slate-500 whitespace-nowrap">' + esc(fmtDataCurta(f.criadoEm)) + '</span>'
+        + '</div>'
+        + '<dl class="mt-3 space-y-1.5 text-sm">'
+        +   '<div class="flex justify-between gap-3"><dt class="text-slate-500">Vistoriador</dt><dd class="font-medium text-right">' + esc(nomeVistoriador(f)) + '</dd></div>'
+        +   '<div class="flex justify-between gap-3"><dt class="text-slate-500">Área total</dt><dd class="font-medium">' + esc(fmtArea(f.areaTotal)) + '</dd></div>'
+        +   '<div class="flex justify-between gap-3"><dt class="text-slate-500">Unidades</dt><dd class="font-medium">' + esc(qtdUnidades(f)) + '</dd></div>'
+        + '</dl>'
+        + '<div class="flex gap-2 mt-4">'
+        +   '<button data-ver="' + esc(f.id) + '" class="flex-1 min-h-[44px] px-3 rounded-lg bg-prefeitura-700 hover:bg-prefeitura-800 text-white font-semibold">Ver</button>'
+        +   excluirBtn
+        + '</div></article>';
+    }).join('');
+  }
+
+  // Delegação de cliques Ver / Excluir
+  document.addEventListener('click', function(ev){
+    var verBtn = ev.target.closest ? ev.target.closest('[data-ver]') : null;
+    if(verBtn){ verFicha(verBtn.getAttribute('data-ver')); return; }
+    var exBtn = ev.target.closest ? ev.target.closest('[data-excluir]') : null;
+    if(exBtn){ pedirExclusao(exBtn.getAttribute('data-excluir')); return; }
+    var fotoBtn = ev.target.closest ? ev.target.closest('[data-foto]') : null;
+    if(fotoBtn){ abrirFoto(fotoBtn.getAttribute('data-foto')); return; }
+  });
+
+  btnAtualizar.addEventListener('click', carregarFichas);
+  filtroBusca.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); carregarFichas(); } });
+  filtroVistoriador.addEventListener('change', carregarFichas);
+  filtroPeriodo.addEventListener('change', carregarFichas);
+
+  // ---------- Excluir ----------
+  function pedirExclusao(id){
+    if(!state.ehAdmin) return;
+    state.pendingDelete = id;
+    var f = state.fichas.find(function(x){ return String(x.id) === String(id); });
+    deleteConfirmInfo.textContent = f ? ('Inscrição ' + (f.inscricao || '—') + ' · ' + nomeVistoriador(f) + ' · ' + fmtData(f.criadoEm)) : '';
+    deleteConfirm.classList.remove('hidden');
+    deleteConfirm.scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+  document.getElementById('btnCancelarExcluir').addEventListener('click', function(){
+    state.pendingDelete = null;
+    deleteConfirm.classList.add('hidden');
+  });
+  document.getElementById('btnConfirmarExcluir').addEventListener('click', async function(){
+    var id = state.pendingDelete;
+    if(!id) return;
+    var btn = this;
+    btn.disabled = true; btn.textContent = 'Excluindo…';
+    try {
+      var r = await chamarFuncao({ acao: 'excluir-ficha', id: id });
+      if(!r.data || r.data.ok === false){
+        throw new Error((r.data && (r.data.erro || r.data.error || r.data.mensagem)) || 'Não foi possível excluir a ficha.');
+      }
+      state.pendingDelete = null;
+      deleteConfirm.classList.add('hidden');
+      if(String(state.fichaAbertaId) === String(id)){
+        detailsSection.classList.add('hidden');
+        state.fichaAbertaId = null;
+      }
+      mostrarMsg('Ficha excluída do servidor.', 'ok');
+      await carregarFichas();
+    } catch(err){
+      mostrarMsg(err.message || 'Não foi possível excluir a ficha.', 'erro');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Sim, excluir';
+    }
+  });
+
+  // ---------- Detalhes ----------
+  document.getElementById('btnFecharDetalhes').addEventListener('click', function(){
+    detailsSection.classList.add('hidden');
+    state.fichaAbertaId = null;
+  });
+
+  async function verFicha(id){
+    limparMsg();
+    detailsSection.classList.remove('hidden');
+    detInscricaoBadge.textContent = 'Carregando…';
+    detailsBody.innerHTML = '<p class="text-sm text-slate-500">Carregando detalhes da ficha…</p>';
+    detailsSection.scrollIntoView({ behavior:'smooth', block:'start' });
+    try {
+      var r = await chamarFuncao({ acao: 'ver-ficha', id: id });
+      if(!r.data || r.data.ok === false || !r.data.ficha){
+        throw new Error((r.data && (r.data.erro || r.data.error || r.data.mensagem)) || 'Não foi possível carregar a ficha.');
+      }
+      state.fichaAbertaId = id;
+      renderDetalhes(r.data.ficha);
+    } catch(err){
+      detInscricaoBadge.textContent = '';
+      detailsBody.innerHTML = '<p class="text-sm text-red-600 dark:text-red-400">' + esc(err.message || 'Erro ao carregar a ficha.') + '</p>';
+    }
+  }
+
+  function campoHtml(rotulo, valor){
+    if(valor === null || valor === undefined || valor === '') return '';
+    return '<div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">' + esc(rotulo) + '</dt>'
+      + '<dd class="mt-0.5 text-[15px] font-medium break-words">' + esc(valor) + '</dd></div>';
+  }
+
+  function renderDetalhes(ficha){
+    var dados = ficha.dados || {};
+    var inscricao = ficha.inscricao || dados.inscricaoImobiliaria || '—';
+    detInscricaoBadge.textContent = inscricao;
+
+    var areaTotal = dados.areaConstruidaTotal != null ? dados.areaConstruidaTotal : ficha.areaTotal;
+    var unidades = Array.isArray(dados.unidades) ? dados.unidades : [];
+
+    var html = '';
+
+    // Resumo
+    html += '<div class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">';
+    html += campoHtml('Inscrição imobiliária', inscricao);
+    html += campoHtml('Vistoriador', ficha.vistoriadorNome || '—');
+    html += campoHtml('Órgão', ficha.vistoriadorOrgao || '—');
+    html += campoHtml('Criada em', fmtData(ficha.criadoEm));
+    html += campoHtml('Atualizada em', fmtData(ficha.atualizadoEm));
+    html += campoHtml('Área construída total', areaTotal != null && areaTotal !== '' ? fmtArea(areaTotal) : '—');
+    html += '</div>';
+
+    // Demais campos do formulário (exceto os já mostrados e as unidades)
+    var conhecidos = { inscricaoImobiliaria:1, areaConstruidaTotal:1, unidades:1, fotos:1 };
+    var rotulos = {
+      endereco:'Endereço', logradouro:'Logradouro', numero:'Número', bairro:'Bairro', complemento:'Complemento',
+      proprietario:'Proprietário', morador:'Morador', ocupacao:'Ocupação', situacao:'Situação',
+      areaTerreno:'Área do terreno (m²)', testada:'Testada (m)', observacoes:'Observações', observacao:'Observação',
+      tipoImovel:'Tipo do imóvel', usoImovel:'Uso do imóvel', dataVistoria:'Data da vistoria'
+    };
+    var extras = Object.keys(dados).filter(function(k){ return !conhecidos[k]; }).filter(function(k){
+      var v = dados[k];
+      return v !== null && v !== undefined && v !== '' && typeof v !== 'object';
+    });
+    if(extras.length){
+      html += '<h4 class="text-sm font-bold mt-6 mb-3">Dados da ficha</h4>';
+      html += '<div class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">';
+      extras.forEach(function(k){
+        var v = dados[k];
+        var ehArea = /area/i.test(k) && !isNaN(Number(v));
+        html += campoHtml(rotulos[k] || k, ehArea ? fmtNum(v) : String(v));
+      });
+      html += '</div>';
+      // Campos extras que são objetos/arrays simples (mostra como texto)
+      var extrasObj = Object.keys(dados).filter(function(k){ return !conhecidos[k]; }).filter(function(k){
+        var v = dados[k];
+        return v !== null && v !== undefined && v !== '' && typeof v === 'object' && !Array.isArray(v);
+      });
+      // arrays de textos (ex.: características) também entram como texto corrido
+      var extrasArr = Object.keys(dados).filter(function(k){ return !conhecidos[k]; }).filter(function(k){
+        var v = dados[k];
+        return Array.isArray(v) && v.length && typeof v[0] !== 'object';
+      });
+      if(extrasObj.length || extrasArr.length){
+        html += '<dl class="mt-4 space-y-3">';
+        extrasObj.forEach(function(k){
+          html += '<div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">' + esc(rotulos[k] || k) + '</dt><dd class="mt-0.5 text-sm break-words">' + esc(Object.keys(dados[k]).map(function(sub){ var sv = dados[k][sub]; return sub + ': ' + (typeof sv === 'object' ? JSON.stringify(sv) : sv); }).join(' · ')) + '</dd></div>';
+        });
+        extrasArr.forEach(function(k){
+          html += '<div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">' + esc(rotulos[k] || k) + '</dt><dd class="mt-0.5 text-sm break-words">' + esc(dados[k].join(', ')) + '</dd></div>';
+        });
+        html += '</dl>';
+      }
+    }
+
+    // Unidades
+    html += '<h4 class="text-sm font-bold mt-7 mb-3">Unidades (' + unidades.length + ')</h4>';
+    if(unidades.length === 0){
+      html += '<p class="text-sm text-slate-500">Nenhuma unidade registrada nesta ficha.</p>';
+    } else {
+      html += '<div class="space-y-3">';
+      unidades.forEach(function(u, i){
+        html += '<article class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4">';
+        html += '<p class="font-semibold text-[15px]">' + esc(u.unidade || ('Unidade ' + (i+1))) + (u.pavimento ? ' <span class="text-slate-500 font-normal">· ' + esc(u.pavimento) + '</span>' : '') + '</p>';
+        html += '<div class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3 mt-3">';
+        html += campoHtml('Pavimento', u.pavimento || '');
+        html += campoHtml('Área construída', u.areaConstruida != null && u.areaConstruida !== '' ? fmtArea(u.areaConstruida) : '');
+        html += campoHtml('Tipo da edificação', u.tipoEdificacao || '');
+        html += campoHtml('Tipo de material', u.tipoMaterial || '');
+        html += campoHtml('Padrão / categoria', u.padraoCategoria || '');
+        html += campoHtml('Idade aparente', u.idadeAparente != null && u.idadeAparente !== '' ? String(u.idadeAparente) : '');
+        html += campoHtml('Conservação', u.conservacao || '');
+        html += '</div>';
+        if(u.observacoes){
+          html += '<div class="mt-3"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Observações</dt><dd class="mt-0.5 text-sm whitespace-pre-wrap break-words">' + esc(u.observacoes) + '</dd></div>';
+        }
+        // Campos extras da unidade
+        var uConhecidos = { unidade:1, pavimento:1, areaConstruida:1, tipoEdificacao:1, tipoMaterial:1, padraoCategoria:1, idadeAparente:1, conservacao:1, observacoes:1 };
+        var uExtras = Object.keys(u).filter(function(k){ return !uConhecidos[k] && u[k] !== null && u[k] !== undefined && u[k] !== '' && typeof u[k] !== 'object'; });
+        if(uExtras.length){
+          html += '<div class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3 mt-3">';
+          uExtras.forEach(function(k){ html += campoHtml(k, String(u[k])); });
+          html += '</div>';
+        }
+        html += '</article>';
+      });
+      html += '</div>';
+    }
+
+    // Fotos
+    var fotos = Array.isArray(ficha.fotos) ? ficha.fotos.filter(Boolean) : [];
+    html += '<h4 class="text-sm font-bold mt-7 mb-3">Fotos (' + fotos.length + ')</h4>';
+    if(fotos.length === 0){
+      html += '<p class="text-sm text-slate-500">Nenhuma foto nesta ficha.</p>';
+    } else {
+      html += '<div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">';
+      fotos.forEach(function(url, i){
+        html += '<button type="button" data-foto="' + esc(url) + '" class="thumb block rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 aspect-square p-0" title="Ampliar foto ' + (i+1) + '">'
+          + '<img src="' + esc(url) + '" alt="Foto ' + (i+1) + ' da vistoria" loading="lazy" class="w-full h-full object-cover" />'
+          + '</button>';
+      });
+      html += '</div>';
+      html += '<p class="text-xs text-slate-500 mt-2">Toque em uma foto para ampliar. Os links das fotos valem por 1 hora.</p>';
+    }
+
+    detailsBody.innerHTML = html;
+  }
+
+  // ---------- Lightbox ----------
+  function abrirFoto(url){
+    lightboxImg.src = url;
+    lightbox.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+  function fecharFoto(){
+    lightbox.classList.add('hidden');
+    lightboxImg.removeAttribute('src');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('btnFecharFoto').addEventListener('click', fecharFoto);
+  lightbox.addEventListener('click', function(ev){ if(ev.target === lightbox) fecharFoto(); });
+  document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape' && !lightbox.classList.contains('hidden')) fecharFoto(); });
+
+  // ---------- Sessão inicial ----------
+  (async function init(){
+    try {
+      var res = await sb.auth.getSession();
+      state.session = res.data.session;
+      if(state.session){
+        await iniciarPainel();
+      } else {
+        mostrarTela('login');
+      }
+    } catch(e){
+      mostrarTela('login');
+    }
+    sb.auth.onAuthStateChange(function(event, session){
+      state.session = session;
+      if(!session && event === 'SIGNED_OUT'){ mostrarTela('login'); }
+    });
+  })();
+})();
+</script>
+</body>
+</html>

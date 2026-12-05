@@ -141,6 +141,12 @@
         font-size: 0.75rem; font-weight: 700; border-radius: 999px;
         padding: 0.1rem 0.55rem; margin-left: 0.45rem; vertical-align: middle;
       }
+      .selo-acesso {
+        display: inline-block; font-size: 0.75rem; font-weight: 700;
+        border-radius: 999px; padding: 0.1rem 0.55rem; vertical-align: middle;
+      }
+      .selo-liberado { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+      .selo-pendente { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err-border); }
       .vazio, .carregando { color: var(--text-2); padding: 1rem 0.25rem; }
       .edit-input { margin-bottom: 0.35rem; }
       /* Tabela vira cartões no celular */
@@ -250,6 +256,7 @@
                     <th>Nome</th>
                     <th>Órgão</th>
                     <th>E-mail</th>
+                    <th>Acesso</th>
                     <th>Criado em</th>
                     <th>Último login</th>
                     <th>Ações</th>
@@ -485,6 +492,15 @@
             }
 
             tr.appendChild(celula("E-mail", v.email || "—"));
+
+            var tdAcesso = document.createElement("td");
+            tdAcesso.setAttribute("data-label", "Acesso");
+            var seloAcesso = document.createElement("span");
+            seloAcesso.className = "selo-acesso " + (v.aprovado ? "selo-liberado" : "selo-pendente");
+            seloAcesso.textContent = v.aprovado ? "Liberado" : "Pendente";
+            tdAcesso.appendChild(seloAcesso);
+            tr.appendChild(tdAcesso);
+
             tr.appendChild(celula("Criado em", formatarData(v.criadoEm)));
             tr.appendChild(celula("Último login", v.ultimoLogin ? formatarData(v.ultimoLogin) : "Nunca"));
 
@@ -507,6 +523,8 @@
               }));
               tdAcoes.appendChild(botao("Redefinir senha", "btn-secundario btn-mini", function () { abrirModalSenha(v); }));
               if (!v.ehAdmin) {
+                var btnAcesso = botao(v.aprovado ? "Bloquear" : "Liberar", "btn-secundario btn-mini", function () { alternarAcesso(v, btnAcesso); });
+                tdAcoes.appendChild(btnAcesso);
                 tdAcoes.appendChild(botao("Excluir", "btn-perigo btn-mini", function () { abrirModalExcluir(v); }));
               }
             }
@@ -535,6 +553,26 @@
             mostrarMsg(msgGeral, e.message || "Erro de conexão ao salvar.", "erro");
             botaoEl.disabled = false;
             botaoEl.textContent = "Salvar";
+          });
+        }
+
+        function alternarAcesso(v, botaoEl) {
+          var novoAprovado = !v.aprovado;
+          botaoEl.disabled = true;
+          botaoEl.textContent = novoAprovado ? "Liberando…" : "Bloqueando…";
+          chamarFuncao("aprovar", { id: v.id, aprovado: novoAprovado }).then(function (r) {
+            if (r.status >= 400 || r.dados.ok === false) {
+              mostrarMsg(msgGeral, erroDaResposta(r, novoAprovado ? "Não foi possível liberar o acesso." : "Não foi possível bloquear o acesso."), "erro");
+              botaoEl.disabled = false;
+              botaoEl.textContent = novoAprovado ? "Liberar" : "Bloquear";
+              return;
+            }
+            mostrarMsg(msgGeral, (r.dados.mensagem) || ("Acesso de " + (v.nome || v.email) + (novoAprovado ? " liberado." : " bloqueado.")), "ok");
+            carregarLista();
+          }).catch(function (e) {
+            mostrarMsg(msgGeral, e.message || "Erro de conexão ao alterar o acesso.", "erro");
+            botaoEl.disabled = false;
+            botaoEl.textContent = novoAprovado ? "Liberar" : "Bloquear";
           });
         }
 

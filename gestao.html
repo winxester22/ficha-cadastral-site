@@ -156,6 +156,19 @@
       }
       .selo-liberado { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
       .selo-pendente { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err-border); }
+      .selo-papel {
+        display: inline-block; font-size: 0.75rem; font-weight: 700;
+        border-radius: 999px; padding: 0.1rem 0.55rem; vertical-align: middle;
+      }
+      .selo-papel-admin { background: var(--badge-bg); color: var(--badge-text); }
+      .selo-papel-supervisor { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+      .selo-papel-vistoriador { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border-soft); }
+      .papel-select {
+        display: block; margin-top: 0.4rem; padding: 0.3rem 0.5rem;
+        border: 1px solid var(--border); border-radius: 0.5rem;
+        background: var(--input-bg); color: var(--text);
+        font-size: 0.9rem; font-family: inherit;
+      }
       .vazio, .carregando { color: var(--text-2); padding: 1rem 0.25rem; }
       .edit-input { margin-bottom: 0.35rem; }
       /* Tabela vira cartões no celular */
@@ -238,7 +251,7 @@
         <div class="bloqueio" id="bloqueio" hidden></div>
 
         <div id="conteudo-admin" hidden>
-          <section class="card">
+          <section class="card" id="secao-criar">
             <h2>Cadastrar vistoriador</h2>
             <form id="form-criar" novalidate>
               <div class="grid-form">
@@ -275,6 +288,7 @@
                     <th>Nome</th>
                     <th>Órgão</th>
                     <th>E-mail</th>
+                    <th>Papel</th>
                     <th>Acesso</th>
                     <th>Criado em</th>
                     <th>Último login</th>
@@ -345,6 +359,8 @@
 
         var usuarioAtual = null;
         var vistoriadores = [];
+        var papelDoUsuario = null;
+        var souAdmin = false;
         var editandoId = null;
         var alvoSenha = null;
         var alvoExcluir = null;
@@ -440,6 +456,8 @@
             el("lista-carregando").hidden = true;
             if (r.status === 403) {
               vistoriadores = [];
+              papelDoUsuario = null;
+              souAdmin = false;
               conteudoAdmin.hidden = true;
               bloqueio.textContent = erroDaResposta(r, "Só o administrador pode gerenciar vistoriadores.");
               bloqueio.hidden = false;
@@ -449,6 +467,9 @@
               mostrarMsg(msgGeral, erroDaResposta(r, "Não foi possível carregar a lista de vistoriadores."), "erro");
               return;
             }
+            papelDoUsuario = r.dados.papelDoUsuario || null;
+            souAdmin = r.dados.ehAdmin === true;
+            el("secao-criar").hidden = papelDoUsuario === "supervisor";
             vistoriadores = Array.isArray(r.dados.vistoriadores) ? r.dados.vistoriadores : [];
             editandoId = null;
             renderizarTabela();
@@ -527,6 +548,38 @@
 
             tr.appendChild(celula("E-mail", v.email || "—"));
 
+            var tdPapel = document.createElement("td");
+            tdPapel.setAttribute("data-label", "Papel");
+            var seloPapel = document.createElement("span");
+            if (v.ehAdmin) {
+              seloPapel.className = "selo-papel selo-papel-admin";
+              seloPapel.textContent = "Admin";
+            } else if (v.papel === "supervisor") {
+              seloPapel.className = "selo-papel selo-papel-supervisor";
+              seloPapel.textContent = "Supervisor";
+            } else {
+              seloPapel.className = "selo-papel selo-papel-vistoriador";
+              seloPapel.textContent = "Vistoriador";
+            }
+            tdPapel.appendChild(seloPapel);
+            if (souAdmin && !v.ehAdmin) {
+              var selPapel = document.createElement("select");
+              selPapel.className = "papel-select";
+              selPapel.setAttribute("aria-label", "Definir papel de " + (v.nome || v.email || "vistoriador"));
+              var opVist = document.createElement("option");
+              opVist.value = "vistoriador";
+              opVist.textContent = "Vistoriador";
+              var opSup = document.createElement("option");
+              opSup.value = "supervisor";
+              opSup.textContent = "Supervisor";
+              selPapel.appendChild(opVist);
+              selPapel.appendChild(opSup);
+              selPapel.value = v.papel === "supervisor" ? "supervisor" : "vistoriador";
+              selPapel.addEventListener("change", function () { definirPapel(v, selPapel); });
+              tdPapel.appendChild(selPapel);
+            }
+            tr.appendChild(tdPapel);
+
             var tdAcesso = document.createElement("td");
             tdAcesso.setAttribute("data-label", "Acesso");
             var seloAcesso = document.createElement("span");
@@ -548,6 +601,11 @@
               });
               tdAcoes.appendChild(btnSalvar);
               tdAcoes.appendChild(btnCancelar);
+            } else if (papelDoUsuario === "supervisor") {
+              if (!v.ehAdmin) {
+                var btnAcessoSup = botao(v.aprovado ? "Bloquear" : "Liberar", "btn-secundario btn-mini", function () { alternarAcesso(v, btnAcessoSup); });
+                tdAcoes.appendChild(btnAcessoSup);
+              }
             } else {
               tdAcoes.appendChild(botao("Editar", "btn-secundario btn-mini", function () {
                 editandoId = v.id;
@@ -587,6 +645,26 @@
             mostrarMsg(msgGeral, e.message || "Erro de conexão ao salvar.", "erro");
             botaoEl.disabled = false;
             botaoEl.textContent = "Salvar";
+          });
+        }
+
+        function definirPapel(v, selEl) {
+          var novoPapel = selEl.value;
+          var papelAnterior = v.papel === "supervisor" ? "supervisor" : "vistoriador";
+          selEl.disabled = true;
+          chamarFuncao("definir-papel", { id: v.id, papel: novoPapel }).then(function (r) {
+            if (r.status >= 400 || r.dados.ok === false) {
+              mostrarMsg(msgGeral, erroDaResposta(r, "Não foi possível alterar o papel."), "erro");
+              selEl.disabled = false;
+              selEl.value = papelAnterior;
+              return;
+            }
+            mostrarMsg(msgGeral, (r.dados.mensagem) || ((v.nome || v.email) + " agora é " + (novoPapel === "supervisor" ? "supervisor." : "vistoriador.")), "ok");
+            carregarLista();
+          }).catch(function (e) {
+            mostrarMsg(msgGeral, e.message || "Erro de conexão ao alterar o papel.", "erro");
+            selEl.disabled = false;
+            selEl.value = papelAnterior;
           });
         }
 

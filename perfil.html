@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Perfil do Vistoriador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      button, input { min-height: 2.75rem; }
+      .field[readonly] { cursor: default; }
+      /* A troca de telas (login/perfil) não pode depender do CDN do Tailwind. */
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+
+    <div class="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
+
+      <header class="mb-6">
+        <h1 class="text-xl sm:text-2xl font-bold leading-tight">Perfil do Vistoriador</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Ficha Cadastral Dourados</p>
+      </header>
+
+      <!-- Carregando -->
+      <section id="view-loading" class="rounded-lg bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6">
+        <p id="loading-text" class="text-slate-600 dark:text-slate-300">Carregando…</p>
+      </section>
+
+      <!-- Login -->
+      <section id="view-login" class="hidden rounded-lg bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6">
+        <h2 class="text-lg font-semibold mb-1">Entrar</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Use o mesmo e-mail e senha da Ficha Cadastral.</p>
+
+        <form id="login-form" novalidate>
+          <label class="block mb-4">
+            <span class="block text-sm font-medium mb-1">E-mail</span>
+            <input id="login-email" type="email" autocomplete="email" required
+              class="field w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/30"
+              placeholder="voce@exemplo.com" />
+          </label>
+          <label class="block mb-5">
+            <span class="block text-sm font-medium mb-1">Senha</span>
+            <input id="login-password" type="password" autocomplete="current-password" required
+              class="field w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/30"
+              placeholder="Sua senha" />
+          </label>
+
+          <div id="login-error" class="hidden mb-4 rounded-md bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 ring-1 ring-red-200 dark:ring-red-900 px-3 py-2 text-sm" role="alert"></div>
+
+          <button id="login-btn" type="submit"
+            class="w-full rounded-md bg-blue-700 hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-4 py-2.5 text-base">
+            Entrar
+          </button>
+        </form>
+      </section>
+
+      <!-- Perfil -->
+      <section id="view-profile" class="hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 rounded-lg bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 px-4 py-3">
+          <p class="text-sm text-slate-600 dark:text-slate-300 min-w-0">
+            Logado como <strong id="logged-as" class="font-semibold text-slate-900 dark:text-slate-100 break-all"></strong>
+          </p>
+          <button id="logout-btn" type="button"
+            class="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800">
+            Sair
+          </button>
+        </div>
+
+        <div class="rounded-lg bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6">
+          <h2 class="text-lg font-semibold mb-5">Meu perfil</h2>
+
+          <form id="profile-form" novalidate>
+            <label class="block mb-4">
+              <span class="block text-sm font-medium mb-1">Nome completo</span>
+              <input id="profile-name" type="text" autocomplete="name"
+                class="field w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/30"
+                placeholder="Seu nome completo" />
+              <span class="block text-xs text-slate-500 dark:text-slate-400 mt-1">É este nome que aparece no topo da ficha de vistoria e no nome do ZIP do dia.</span>
+            </label>
+
+            <label class="block mb-4">
+              <span class="block text-sm font-medium mb-1">Órgão</span>
+              <input id="profile-orgao" type="text" readonly tabindex="-1"
+                class="field w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 px-3 py-2 text-base outline-none"
+                value="Prefeitura Municipal de Dourados" />
+            </label>
+
+            <label class="block mb-4">
+              <span class="block text-sm font-medium mb-1">E-mail</span>
+              <input id="profile-email" type="email" readonly tabindex="-1"
+                class="field w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 px-3 py-2 text-base outline-none" />
+            </label>
+
+            <div class="mb-5">
+              <span class="block text-sm font-medium mb-1">Acesso</span>
+              <span id="profile-access" class="inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold"></span>
+            </div>
+
+            <div id="profile-error" class="hidden mb-4 rounded-md bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 ring-1 ring-red-200 dark:ring-red-900 px-3 py-2 text-sm" role="alert"></div>
+            <div id="profile-success" class="hidden mb-4 rounded-md bg-green-50 dark:bg-green-950/60 text-green-800 dark:text-green-300 ring-1 ring-green-200 dark:ring-green-900 px-3 py-2 text-sm" role="status"></div>
+
+            <button id="save-btn" type="submit"
+              class="w-full rounded-md bg-blue-700 hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-4 py-2.5 text-base">
+              Salvar
+            </button>
+          </form>
+        </div>
+      </section>
+
+    </div>
+
+    <script>
+      (function () {
+        var SUPABASE_URL = "https://dyvltdsbcpzbrhkypxqg.supabase.co";
+        var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5dmx0ZHNiY3B6YnJoa3lweHFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzI1NDUsImV4cCI6MjExMjAwODU0NX0.dWU7Y5sx0t0ftZzJGLw8DfzKbI34fXdJFbwagKRFfUA";
+        var ORGAO_FIXO = "Prefeitura Municipal de Dourados";
+
+        var views = {
+          loading: document.getElementById("view-loading"),
+          login: document.getElementById("view-login"),
+          profile: document.getElementById("view-profile")
+        };
+        var loadingText = document.getElementById("loading-text");
+
+        function show(name) {
+          Object.keys(views).forEach(function (k) {
+            views[k].classList.toggle("hidden", k !== name);
+          });
+        }
+
+        function showBox(el, text) {
+          el.textContent = text;
+          el.classList.remove("hidden");
+        }
+        function hideBox(el) {
+          el.classList.add("hidden");
+          el.textContent = "";
+        }
+
+        if (!window.supabase || !window.supabase.createClient) {
+          loadingText.textContent = "Não foi possível carregar a conexão com o servidor. Verifique sua internet e recarregue a página.";
+          return;
+        }
+
+        var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        var currentUser = null;
+        var currentProfile = null;
+
+        function friendlyAuthError(err) {
+          var msg = (err && err.message) ? err.message : "";
+          if (/invalid login credentials/i.test(msg)) return "E-mail ou senha inválidos.";
+          if (/email not confirmed/i.test(msg)) return "E-mail ainda não confirmado. Verifique sua caixa de entrada.";
+          if (/invalid email/i.test(msg)) return "E-mail inválido.";
+          return msg || "Algo deu errado. Tente de novo.";
+        }
+
+        function displayName() {
+          if (currentProfile && currentProfile.nome && currentProfile.nome.trim()) return currentProfile.nome.trim();
+          return currentUser ? currentUser.email : "";
+        }
+
+        function renderProfile() {
+          document.getElementById("logged-as").textContent = displayName();
+          document.getElementById("profile-name").value = currentProfile && currentProfile.nome ? currentProfile.nome : "";
+          document.getElementById("profile-orgao").value = ORGAO_FIXO;
+          document.getElementById("profile-email").value = currentUser ? currentUser.email : "";
+          var badge = document.getElementById("profile-access");
+          var aprovado = !!(currentProfile && currentProfile.aprovado === true);
+          badge.textContent = aprovado ? "Liberado" : "Pendente";
+          badge.className = "inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold " + (aprovado
+            ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 ring-1 ring-green-300 dark:ring-green-800"
+            : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 ring-1 ring-red-300 dark:ring-red-800");
+          show("profile");
+        }
+
+        function loadProfile() {
+          show("loading");
+          loadingText.textContent = "Carregando…";
+          return client
+            .from("perfis")
+            .select("nome, orgao, aprovado")
+            .eq("id", currentUser.id)
+            .single()
+            .then(function (res) {
+              if (res.error) {
+                currentProfile = null;
+                renderProfile();
+                showBox(document.getElementById("profile-error"),
+                  "Não foi possível carregar seu perfil: " + (res.error.message || "erro desconhecido") + ". Se o problema continuar, fale com o administrador.");
+                return;
+              }
+              currentProfile = res.data;
+              renderProfile();
+            });
+        }
+
+        function start() {
+          client.auth.getSession().then(function (res) {
+            var session = res.data && res.data.session;
+            if (session && session.user) {
+              currentUser = session.user;
+              loadProfile();
+            } else {
+              currentUser = null;
+              show("login");
+            }
+          }).catch(function () {
+            show("login");
+          });
+        }
+
+        client.auth.onAuthStateChange(function (event, session) {
+          if (event === "SIGNED_OUT") {
+            currentUser = null;
+            currentProfile = null;
+            show("login");
+          }
+        });
+
+        document.getElementById("login-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var errorBox = document.getElementById("login-error");
+          hideBox(errorBox);
+          var email = document.getElementById("login-email").value.trim();
+          var password = document.getElementById("login-password").value;
+          if (!email || !password) {
+            showBox(errorBox, "Preencha o e-mail e a senha.");
+            return;
+          }
+          var btn = document.getElementById("login-btn");
+          btn.disabled = true;
+          btn.textContent = "Entrando…";
+          client.auth.signInWithPassword({ email: email, password: password }).then(function (res) {
+            btn.disabled = false;
+            btn.textContent = "Entrar";
+            if (res.error) {
+              showBox(errorBox, friendlyAuthError(res.error));
+              return;
+            }
+            currentUser = res.data.user;
+            document.getElementById("login-password").value = "";
+            loadProfile();
+          }).catch(function (err) {
+            btn.disabled = false;
+            btn.textContent = "Entrar";
+            showBox(errorBox, friendlyAuthError(err));
+          });
+        });
+
+        document.getElementById("logout-btn").addEventListener("click", function () {
+          client.auth.signOut().then(function () {
+            currentUser = null;
+            currentProfile = null;
+            show("login");
+          });
+        });
+
+        document.getElementById("profile-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var errorBox = document.getElementById("profile-error");
+          var successBox = document.getElementById("profile-success");
+          hideBox(errorBox);
+          hideBox(successBox);
+          var nome = document.getElementById("profile-name").value.trim();
+          if (!nome) {
+            showBox(errorBox, "O nome não pode ficar vazio.");
+            return;
+          }
+          var btn = document.getElementById("save-btn");
+          btn.disabled = true;
+          btn.textContent = "Salvando…";
+          client
+            .from("perfis")
+            .update({ nome: nome })
+            .eq("id", currentUser.id)
+            .select("nome, orgao, aprovado")
+            .then(function (res) {
+              btn.disabled = false;
+              btn.textContent = "Salvar";
+              if (res.error) {
+                showBox(errorBox, "Não foi possível salvar: " + (res.error.message || "erro desconhecido"));
+                return;
+              }
+              if (!res.data || res.data.length === 0) {
+                showBox(errorBox, "Perfil não encontrado no servidor. Fale com o administrador.");
+                return;
+              }
+              currentProfile = res.data[0];
+              document.getElementById("logged-as").textContent = displayName();
+              showBox(successBox, "Perfil salvo com sucesso.");
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              btn.textContent = "Salvar";
+              showBox(errorBox, "Não foi possível salvar: " + friendlyAuthError(err));
+            });
+        });
+
+        start();
+      })();
+    </script>
+  </body>
+</html>

@@ -73,6 +73,15 @@
       .wrap { max-width: 1024px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
       header.topo { margin-bottom: 1.25rem; }
       header.topo h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.25rem; }
+      .topo-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+      .topo-linha h1 { margin: 0; }
+      .btn-vistorias {
+        display: inline-flex; align-items: center;
+        background: var(--accent); color: var(--accent-text);
+        font-weight: 700; font-size: 1rem; text-decoration: none;
+        padding: 0.55rem 1.15rem; border-radius: 0.5rem; min-height: 2.5rem;
+      }
+      .btn-vistorias:hover { background: var(--accent-hover); }
       header.topo p { margin: 0; color: var(--text-2); font-size: 0.95rem; }
       .sessao {
         display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
@@ -194,9 +203,11 @@
   <body>
     <div class="wrap">
       <header class="topo">
-        <h1>Gestão de Vistoriadores — Ficha Cadastral Dourados</h1>
+        <div class="topo-linha">
+          <h1>Gestão de Vistoriadores — Ficha Cadastral Dourados</h1>
+          <a class="btn-vistorias" href="https://winxester22.github.io/ficha-cadastral-site/vistorias.html">Vistorias do servidor</a>
+        </div>
         <p>Cadastro e gerenciamento dos logins de vistoriador. Acesso restrito ao administrador.</p>
-        <p style="margin-top:0.5rem"><a href="https://winxester22.github.io/ficha-cadastral-site/vistorias.html" style="color:var(--accent); font-weight:600;">Vistorias do servidor</a></p>
         <div class="sessao" id="sessao-info" hidden>
           <span id="sessao-texto"></span>
           <button type="button" class="btn-link" id="btn-sair">Sair</button>

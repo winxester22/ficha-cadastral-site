@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Gestão de Vistoriadores</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --border: #cbd5e1;
+        --border-soft: #e2e8f0;
+        --text: #0f172a;
+        --text-2: #475569;
+        --accent: #1d4ed8;
+        --accent-hover: #1e40af;
+        --accent-text: #ffffff;
+        --danger: #b91c1c;
+        --danger-hover: #991b1b;
+        --danger-bg: #fef2f2;
+        --ok-bg: #f0fdf4;
+        --ok-border: #86efac;
+        --ok-text: #166534;
+        --err-bg: #fef2f2;
+        --err-border: #fca5a5;
+        --err-text: #991b1b;
+        --badge-bg: #dbeafe;
+        --badge-text: #1e40af;
+        --input-bg: #ffffff;
+        --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f172a;
+          --surface: #1e293b;
+          --surface-2: #16213a;
+          --border: #475569;
+          --border-soft: #334155;
+          --text: #f1f5f9;
+          --text-2: #94a3b8;
+          --accent: #3b82f6;
+          --accent-hover: #2563eb;
+          --danger: #f87171;
+          --danger-hover: #ef4444;
+          --danger-bg: #450a0a;
+          --ok-bg: #052e16;
+          --ok-border: #166534;
+          --ok-text: #86efac;
+          --err-bg: #450a0a;
+          --err-border: #991b1b;
+          --err-text: #fca5a5;
+          --badge-bg: #1e3a8a;
+          --badge-text: #bfdbfe;
+          --input-bg: #0f172a;
+          --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      .wrap { max-width: 1024px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+      header.topo { margin-bottom: 1.25rem; }
+      header.topo h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.25rem; }
+      header.topo p { margin: 0; color: var(--text-2); font-size: 0.95rem; }
+      .sessao {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+        margin-top: 0.75rem; font-size: 0.95rem; color: var(--text-2);
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border-soft);
+        border-radius: 0.75rem;
+        box-shadow: var(--shadow);
+        padding: 1.25rem;
+        margin-bottom: 1.25rem;
+      }
+      .card h2 { font-size: 1.15rem; margin: 0 0 1rem; }
+      .login-card { max-width: 420px; margin: 2rem auto 0; }
+      label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.3rem; }
+      .campo { margin-bottom: 0.9rem; }
+      input[type="text"], input[type="email"], input[type="password"] {
+        width: 100%;
+        padding: 0.5rem 0.65rem;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        background: var(--input-bg);
+        color: var(--text);
+        font-size: 1rem;
+        font-family: inherit;
+      }
+      input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+      @media (max-width: 640px) { .grid-form { grid-template-columns: 1fr; } }
+      button {
+        font-family: inherit; font-size: 0.95rem; font-weight: 600;
+        border-radius: 0.5rem; border: 1px solid transparent;
+        padding: 0.45rem 0.9rem; cursor: pointer;
+      }
+      button:disabled { opacity: 0.55; cursor: not-allowed; }
+      .btn-primario { background: var(--accent); color: var(--accent-text); }
+      .btn-primario:hover:not(:disabled) { background: var(--accent-hover); }
+      .btn-secundario { background: var(--surface); color: var(--text); border-color: var(--border); }
+      .btn-secundario:hover:not(:disabled) { background: var(--surface-2); }
+      .btn-perigo { background: var(--danger); color: #fff; }
+      .btn-perigo:hover:not(:disabled) { background: var(--danger-hover); }
+      .btn-mini { font-size: 0.85rem; padding: 0.3rem 0.6rem; font-weight: 500; }
+      .btn-link {
+        background: none; border: none; color: var(--accent); padding: 0.3rem 0.4rem;
+        font-weight: 600; text-decoration: underline; min-height: 2.25rem;
+      }
+      .msg {
+        border-radius: 0.5rem; padding: 0.7rem 0.9rem; margin-bottom: 1rem;
+        font-size: 0.95rem; display: none;
+      }
+      .msg.ok { display: block; background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+      .msg.erro { display: block; background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+      .bloqueio {
+        border-radius: 0.5rem; padding: 1rem;
+        background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text);
+        font-weight: 600;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+      th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+      th { color: var(--text-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+      td.acoes { white-space: nowrap; }
+      td.acoes button { margin-right: 0.35rem; margin-bottom: 0.25rem; }
+      .selo-admin {
+        display: inline-block; background: var(--badge-bg); color: var(--badge-text);
+        font-size: 0.75rem; font-weight: 700; border-radius: 999px;
+        padding: 0.1rem 0.55rem; margin-left: 0.45rem; vertical-align: middle;
+      }
+      .vazio, .carregando { color: var(--text-2); padding: 1rem 0.25rem; }
+      .edit-input { margin-bottom: 0.35rem; }
+      /* Tabela vira cartões no celular */
+      @media (max-width: 720px) {
+        table, tbody, tr, td { display: block; width: 100%; }
+        thead { display: none; }
+        tr { border: 1px solid var(--border-soft); border-radius: 0.6rem; padding: 0.6rem 0.75rem; margin-bottom: 0.75rem; background: var(--surface-2); }
+        td { border-bottom: none; padding: 0.3rem 0; }
+        td::before {
+          content: attr(data-label);
+          display: block; font-size: 0.75rem; font-weight: 700;
+          text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2);
+        }
+        td.acoes::before { content: none; }
+        td.acoes { padding-top: 0.6rem; }
+      }
+      /* Modal */
+      .modal-fundo {
+        position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+        display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 50;
+      }
+      .modal-fundo.aberto { display: flex; }
+      .modal {
+        background: var(--surface); color: var(--text);
+        border-radius: 0.75rem; padding: 1.25rem; width: 100%; max-width: 420px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+      .modal h3 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+      .modal p { margin: 0 0 0.9rem; color: var(--text-2); font-size: 0.95rem; }
+      .modal .botoes { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 1rem; }
+      .aviso-excluir {
+        background: var(--danger-bg); border: 1px solid var(--err-border); color: var(--err-text);
+        border-radius: 0.5rem; padding: 0.6rem 0.8rem; font-size: 0.9rem; margin-bottom: 0.5rem;
+      }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topo">
+        <h1>Gestão de Vistoriadores — Ficha Cadastral Dourados</h1>
+        <p>Cadastro e gerenciamento dos logins de vistoriador. Acesso restrito ao administrador.</p>
+        <div class="sessao" id="sessao-info" hidden>
+          <span id="sessao-texto"></span>
+          <button type="button" class="btn-link" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <!-- LOGIN -->
+      <section class="card login-card" id="tela-login" hidden>
+        <h2>Entrar</h2>
+        <div class="msg" id="msg-login" role="alert"></div>
+        <form id="form-login" novalidate>
+          <div class="campo">
+            <label for="login-email">E-mail</label>
+            <input type="email" id="login-email" autocomplete="username" required />
+          </div>
+          <div class="campo">
+            <label for="login-senha">Senha</label>
+            <input type="password" id="login-senha" autocomplete="current-password" required />
+          </div>
+          <button type="submit" class="btn-primario" id="btn-entrar" style="width:100%">Entrar</button>
+        </form>
+      </section>
+
+      <!-- ÁREA DO ADMINISTRADOR -->
+      <main id="area-admin" hidden>
+        <div class="msg" id="msg-geral" role="alert"></div>
+
+        <div class="bloqueio" id="bloqueio" hidden></div>
+
+        <div id="conteudo-admin" hidden>
+          <section class="card">
+            <h2>Cadastrar vistoriador</h2>
+            <form id="form-criar" novalidate>
+              <div class="grid-form">
+                <div class="campo">
+                  <label for="novo-nome">Nome</label>
+                  <input type="text" id="novo-nome" autocomplete="name" />
+                </div>
+                <div class="campo">
+                  <label for="novo-orgao">Órgão</label>
+                  <input type="text" id="novo-orgao" value="Prefeitura Municipal de Dourados" />
+                </div>
+                <div class="campo">
+                  <label for="novo-email">E-mail</label>
+                  <input type="email" id="novo-email" autocomplete="off" />
+                </div>
+                <div class="campo">
+                  <label for="novo-senha">Senha (mínimo 6 caracteres)</label>
+                  <input type="password" id="novo-senha" autocomplete="new-password" />
+                </div>
+              </div>
+              <button type="submit" class="btn-primario" id="btn-criar">Cadastrar</button>
+              <p style="margin:0.7rem 0 0; color:var(--text-2); font-size:0.9rem;">O login já nasce confirmado e pode ser usado na hora.</p>
+            </form>
+          </section>
+
+          <section class="card">
+            <h2>Vistoriadores</h2>
+            <div class="carregando" id="lista-carregando">Carregando…</div>
+            <div class="vazio" id="lista-vazia" hidden>Nenhum vistoriador cadastrado.</div>
+            <div style="overflow-x:auto">
+              <table id="tabela" hidden>
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                    <th>Órgão</th>
+                    <th>E-mail</th>
+                    <th>Criado em</th>
+                    <th>Último login</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-corpo"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- MODAL: REDEFINIR SENHA -->
+    <div class="modal-fundo" id="modal-senha">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-senha-titulo">
+        <h3 id="modal-senha-titulo">Redefinir senha</h3>
+        <p id="modal-senha-texto"></p>
+        <div class="campo" style="margin-bottom:0">
+          <label for="modal-senha-input">Nova senha (mínimo 6 caracteres)</label>
+          <input type="password" id="modal-senha-input" autocomplete="new-password" />
+        </div>
+        <div class="botoes">
+          <button type="button" class="btn-secundario" id="modal-senha-cancelar">Cancelar</button>
+          <button type="button" class="btn-primario" id="modal-senha-confirmar">Redefinir senha</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: EXCLUIR -->
+    <div class="modal-fundo" id="modal-excluir">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-excluir-titulo">
+        <h3 id="modal-excluir-titulo">Excluir vistoriador</h3>
+        <p id="modal-excluir-texto"></p>
+        <div class="aviso-excluir">Atenção: excluir apaga também as fichas dele no servidor. Essa ação não pode ser desfeita.</div>
+        <div class="botoes">
+          <button type="button" class="btn-secundario" id="modal-excluir-cancelar">Cancelar</button>
+          <button type="button" class="btn-perigo" id="modal-excluir-confirmar">Excluir</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var SUPABASE_URL = "https://dyvltdsbcpzbrhkypxqg.supabase.co";
+        var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5dmx0ZHNiY3B6YnJoa3lweHFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzI1NDUsImV4cCI6MjExMjAwODU0NX0.dWU7Y5sx0t0ftZzJGLw8DfzKbI34fXdJFbwagKRFfUA";
+        var FUNCTION_URL = SUPABASE_URL + "/functions/v1/admin-vistoriadores";
+
+        var sb = null;
+        if (window.supabase && window.supabase.createClient) {
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        }
+
+        var el = function (id) { return document.getElementById(id); };
+        var telaLogin = el("tela-login");
+        var areaAdmin = el("area-admin");
+        var sessaoInfo = el("sessao-info");
+        var sessaoTexto = el("sessao-texto");
+        var msgLogin = el("msg-login");
+        var msgGeral = el("msg-geral");
+        var bloqueio = el("bloqueio");
+        var conteudoAdmin = el("conteudo-admin");
+
+        var usuarioAtual = null;
+        var vistoriadores = [];
+        var editandoId = null;
+        var alvoSenha = null;
+        var alvoExcluir = null;
+
+        function mostrarMsg(caixa, texto, tipo) {
+          caixa.textContent = texto;
+          caixa.className = "msg " + tipo;
+        }
+        function limparMsg(caixa) {
+          caixa.textContent = "";
+          caixa.className = "msg";
+        }
+
+        function formatarData(valor) {
+          if (!valor) return "—";
+          var d = new Date(valor);
+          if (isNaN(d.getTime())) return "—";
+          return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        }
+
+        function nomeExibicao() {
+          if (!usuarioAtual) return "";
+          var meu = null;
+          for (var i = 0; i < vistoriadores.length; i++) {
+            if (vistoriadores[i].id === usuarioAtual.id) { meu = vistoriadores[i]; break; }
+          }
+          if (meu && meu.nome) return meu.nome;
+          if (usuarioAtual.user_metadata && usuarioAtual.user_metadata.nome) return usuarioAtual.user_metadata.nome;
+          return usuarioAtual.email || "";
+        }
+
+        function atualizarSessaoInfo() {
+          if (usuarioAtual) {
+            sessaoTexto.textContent = "Logado como " + nomeExibicao();
+            sessaoInfo.hidden = false;
+          } else {
+            sessaoInfo.hidden = true;
+          }
+        }
+
+        function chamarFuncao(acao, extras) {
+          if (!sb) return Promise.reject(new Error("Biblioteca de autenticação não carregada. Recarregue a página."));
+          return sb.auth.getSession().then(function (res) {
+            var sessao = res.data && res.data.session;
+            if (!sessao) throw new Error("Sessão expirada. Entre novamente.");
+            var corpo = { acao: acao };
+            if (extras) {
+              Object.keys(extras).forEach(function (k) { corpo[k] = extras[k]; });
+            }
+            return fetch(FUNCTION_URL, {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + sessao.access_token,
+                "apikey": SUPABASE_ANON_KEY,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify(corpo)
+            }).then(function (resp) {
+              return resp.json().catch(function () { return {}; }).then(function (dados) {
+                return { status: resp.status, dados: dados || {} };
+              });
+            });
+          });
+        }
+
+        function erroDaResposta(r, padrao) {
+          if (r.dados && r.dados.erro) return r.dados.erro;
+          return padrao + " (HTTP " + r.status + ")";
+        }
+
+        /* ---------- Lista ---------- */
+
+        function carregarLista() {
+          el("lista-carregando").hidden = false;
+          el("tabela").hidden = true;
+          el("lista-vazia").hidden = true;
+          bloqueio.hidden = true;
+          conteudoAdmin.hidden = false;
+          return chamarFuncao("listar").then(function (r) {
+            el("lista-carregando").hidden = true;
+            if (r.status === 403) {
+              vistoriadores = [];
+              conteudoAdmin.hidden = true;
+              bloqueio.textContent = erroDaResposta(r, "Só o administrador pode gerenciar vistoriadores.");
+              bloqueio.hidden = false;
+              return;
+            }
+            if (r.status >= 400 || r.dados.ok === false) {
+              mostrarMsg(msgGeral, erroDaResposta(r, "Não foi possível carregar a lista de vistoriadores."), "erro");
+              return;
+            }
+            vistoriadores = Array.isArray(r.dados.vistoriadores) ? r.dados.vistoriadores : [];
+            editandoId = null;
+            renderizarTabela();
+            atualizarSessaoInfo();
+          }).catch(function (e) {
+            el("lista-carregando").hidden = true;
+            mostrarMsg(msgGeral, e.message || "Erro de conexão ao carregar a lista.", "erro");
+          });
+        }
+
+        function celula(label, texto) {
+          var td = document.createElement("td");
+          td.setAttribute("data-label", label);
+          td.textContent = texto;
+          return td;
+        }
+
+        function botao(texto, classe, fn) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = classe;
+          b.textContent = texto;
+          b.addEventListener("click", fn);
+          return b;
+        }
+
+        function renderizarTabela() {
+          var corpo = el("tabela-corpo");
+          corpo.innerHTML = "";
+          if (!vistoriadores.length) {
+            el("tabela").hidden = true;
+            el("lista-vazia").hidden = false;
+            return;
+          }
+          el("lista-vazia").hidden = true;
+          el("tabela").hidden = false;
+
+          vistoriadores.forEach(function (v) {
+            var tr = document.createElement("tr");
+            var editando = editandoId === v.id;
+
+            if (editando) {
+              var tdNome = document.createElement("td");
+              tdNome.setAttribute("data-label", "Nome");
+              var inNome = document.createElement("input");
+              inNome.type = "text";
+              inNome.className = "edit-input";
+              inNome.value = v.nome || "";
+              inNome.id = "edit-nome-" + v.id;
+              tdNome.appendChild(inNome);
+              tr.appendChild(tdNome);
+
+              var tdOrgao = document.createElement("td");
+              tdOrgao.setAttribute("data-label", "Órgão");
+              var inOrgao = document.createElement("input");
+              inOrgao.type = "text";
+              inOrgao.value = v.orgao || "";
+              inOrgao.id = "edit-orgao-" + v.id;
+              tdOrgao.appendChild(inOrgao);
+              tr.appendChild(tdOrgao);
+            } else {
+              var tdNome2 = document.createElement("td");
+              tdNome2.setAttribute("data-label", "Nome");
+              var spanNome = document.createElement("span");
+              spanNome.textContent = v.nome || "—";
+              tdNome2.appendChild(spanNome);
+              if (v.ehAdmin) {
+                var selo = document.createElement("span");
+                selo.className = "selo-admin";
+                selo.textContent = "Admin";
+                tdNome2.appendChild(selo);
+              }
+              tr.appendChild(tdNome2);
+              tr.appendChild(celula("Órgão", v.orgao || "—"));
+            }
+
+            tr.appendChild(celula("E-mail", v.email || "—"));
+            tr.appendChild(celula("Criado em", formatarData(v.criadoEm)));
+            tr.appendChild(celula("Último login", v.ultimoLogin ? formatarData(v.ultimoLogin) : "Nunca"));
+
+            var tdAcoes = document.createElement("td");
+            tdAcoes.className = "acoes";
+            if (editando) {
+              var btnSalvar = botao("Salvar", "btn-primario btn-mini", function () { salvarEdicao(v, btnSalvar); });
+              var btnCancelar = botao("Cancelar", "btn-secundario btn-mini", function () {
+                editandoId = null;
+                renderizarTabela();
+              });
+              tdAcoes.appendChild(btnSalvar);
+              tdAcoes.appendChild(btnCancelar);
+            } else {
+              tdAcoes.appendChild(botao("Editar", "btn-secundario btn-mini", function () {
+                editandoId = v.id;
+                renderizarTabela();
+                var campo = el("edit-nome-" + v.id);
+                if (campo) campo.focus();
+              }));
+              tdAcoes.appendChild(botao("Redefinir senha", "btn-secundario btn-mini", function () { abrirModalSenha(v); }));
+              if (!v.ehAdmin) {
+                tdAcoes.appendChild(botao("Excluir", "btn-perigo btn-mini", function () { abrirModalExcluir(v); }));
+              }
+            }
+            tr.appendChild(tdAcoes);
+            corpo.appendChild(tr);
+          });
+        }
+
+        /* ---------- Ações ---------- */
+
+        function salvarEdicao(v, botaoEl) {
+          var nome = el("edit-nome-" + v.id).value.trim();
+          var orgao = el("edit-orgao-" + v.id).value.trim();
+          botaoEl.disabled = true;
+          botaoEl.textContent = "Salvando…";
+          chamarFuncao("atualizar-perfil", { id: v.id, nome: nome, orgao: orgao }).then(function (r) {
+            if (r.status >= 400 || r.dados.ok === false) {
+              mostrarMsg(msgGeral, erroDaResposta(r, "Não foi possível salvar as alterações."), "erro");
+              botaoEl.disabled = false;
+              botaoEl.textContent = "Salvar";
+              return;
+            }
+            mostrarMsg(msgGeral, "Perfil de " + (nome || v.email) + " atualizado.", "ok");
+            carregarLista();
+          }).catch(function (e) {
+            mostrarMsg(msgGeral, e.message || "Erro de conexão ao salvar.", "erro");
+            botaoEl.disabled = false;
+            botaoEl.textContent = "Salvar";
+          });
+        }
+
+        el("form-criar").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          limparMsg(msgGeral);
+          var nome = el("novo-nome").value.trim();
+          var orgao = el("novo-orgao").value.trim();
+          var email = el("novo-email").value.trim();
+          var senha = el("novo-senha").value;
+          if (!email) { mostrarMsg(msgGeral, "Informe o e-mail do vistoriador.", "erro"); return; }
+          if (!senha || senha.length < 6) { mostrarMsg(msgGeral, "A senha precisa ter no mínimo 6 caracteres.", "erro"); return; }
+          var btn = el("btn-criar");
+          btn.disabled = true;
+          btn.textContent = "Salvando…";
+          chamarFuncao("criar", { email: email, senha: senha, nome: nome, orgao: orgao }).then(function (r) {
+            btn.disabled = false;
+            btn.textContent = "Cadastrar";
+            if (r.status >= 400 || r.dados.ok === false) {
+              mostrarMsg(msgGeral, erroDaResposta(r, "Não foi possível cadastrar o vistoriador."), "erro");
+              return;
+            }
+            mostrarMsg(msgGeral, "Vistoriador " + email + " cadastrado. O login já pode ser usado.", "ok");
+            el("novo-nome").value = "";
+            el("novo-email").value = "";
+            el("novo-senha").value = "";
+            el("novo-orgao").value = "Prefeitura Municipal de Dourados";
+            carregarLista();
+          }).catch(function (e) {
+            btn.disabled = false;
+            btn.textContent = "Cadastrar";
+            mostrarMsg(msgGeral, e.message || "Erro de conexão ao cadastrar.", "erro");
+          });
+        });
+
+        /* ---------- Modal: redefinir senha ---------- */
+
+        var modalSenha = el("modal-senha");
+        function abrirModalSenha(v) {
+          alvoSenha = v;
+          el("modal-senha-texto").textContent = "Definir uma nova senha para " + (v.nome || v.email) + " (" + v.email + ").";
+          el("modal-senha-input").value = "";
+          modalSenha.classList.add("aberto");
+          el("modal-senha-input").focus();
+        }
+        function fecharModalSenha() {
+          modalSenha.classList.remove("aberto");
+          alvoSenha = null;
+        }
+        el("modal-senha-cancelar").addEventListener("click", fecharModalSenha);
+        el("modal-senha-confirmar").addEventListener("click", function () {
+          if (!alvoSenha) return;
+          var senha = el("modal-senha-input").value;
+          if (!senha || senha.length < 6) {
+            mostrarMsg(msgGeral, "A nova senha precisa ter no mínimo 6 caracteres.", "erro");
+            return;
+          }
+          var btn = el("modal-senha-confirmar");
+          btn.disabled = true;
+          btn.textContent = "Salvando…";
+          var alvo = alvoSenha;
+          chamarFuncao("redefinir-senha", { id: alvo.id, senha: senha }).then(function (r) {
+            btn.disabled = false;
+            btn.textContent = "Redefinir senha";
+            if (r.status >= 400 || r.dados.ok === false) {
+              mostrarMsg(msgGeral, erroDaResposta(r, "Não foi possível redefinir a senha."), "erro");
+              return;
+            }
+            fecharModalSenha();
+            mostrarMsg(msgGeral, "Senha de " + (alvo.nome || alvo.email) + " redefinida.", "ok");
+            carregarLista();
+          }).catch(function (e) {
+            btn.disabled = false;
+            btn.textContent = "Redefinir senha";
+            mostrarMsg(msgGeral, e.message || "Erro de conexão ao redefinir a senha.", "erro");
+          });
+        });
+
+        /* ---------- Modal: excluir ---------- */
+
+        var modalExcluir = el("modal-excluir");
+        function abrirModalExcluir(v) {
+          alvoExcluir = v;
+          el("modal-excluir-texto").textContent = "Excluir o login de " + (v.nome || v.email) + " (" + v.email + ")?";
+          modalExcluir.classList.add("aberto");
+        }
+        function fecharModalExcluir() {
+          modalExcluir.classList.remove("aberto");
+          alvoExcluir = null;
+        }
+        el("modal-excluir-cancelar").addEventListener("click", fecharModalExcluir);
+        el("modal-excluir-confirmar").addEventListener("click", function () {
+          if (!alvoExcluir) return;
+          var btn = el("modal-excluir-confirmar");
+          btn.disabled = true;
+          btn.textContent = "Excluindo…";
+          var alvo = alvoExcluir;
+          chamarFuncao("excluir", { id: alvo.id }).then(function (r) {
+            btn.disabled = false;
+            btn.textContent = "Excluir";
+            if (r.status >= 400 || r.dados.ok === false) {
+              mostrarMsg(msgGeral, erroDaResposta(r, "Não foi possível excluir o vistoriador."), "erro");
+              return;
+            }
+            fecharModalExcluir();
+            mostrarMsg(msgGeral, "Vistoriador " + (alvo.nome || alvo.email) + " excluído.", "ok");
+            carregarLista();
+          }).catch(function (e) {
+            btn.disabled = false;
+            btn.textContent = "Excluir";
+            mostrarMsg(msgGeral, e.message || "Erro de conexão ao excluir.", "erro");
+          });
+        });
+
+        [modalSenha, modalExcluir].forEach(function (m) {
+          m.addEventListener("click", function (ev) {
+            if (ev.target === m) { fecharModalSenha(); fecharModalExcluir(); }
+          });
+        });
+
+        /* ---------- Login / sessão ---------- */
+
+        function mostrarAreaLogada() {
+          telaLogin.hidden = true;
+          areaAdmin.hidden = false;
+          atualizarSessaoInfo();
+          carregarLista();
+        }
+        function mostrarLogin() {
+          usuarioAtual = null;
+          vistoriadores = [];
+          areaAdmin.hidden = true;
+          telaLogin.hidden = false;
+          atualizarSessaoInfo();
+        }
+
+        el("form-login").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          limparMsg(msgLogin);
+          var email = el("login-email").value.trim();
+          var senha = el("login-senha").value;
+          if (!email || !senha) { mostrarMsg(msgLogin, "Informe e-mail e senha.", "erro"); return; }
+          var btn = el("btn-entrar");
+          btn.disabled = true;
+          btn.textContent = "Entrando…";
+          sb.auth.signInWithPassword({ email: email, password: senha }).then(function (res) {
+            btn.disabled = false;
+            btn.textContent = "Entrar";
+            if (res.error) {
+              var m = res.error.message || "";
+              if (/invalid login credentials/i.test(m)) m = "E-mail ou senha incorretos.";
+              mostrarMsg(msgLogin, m || "Não foi possível entrar.", "erro");
+              return;
+            }
+            usuarioAtual = res.data.user;
+            el("login-senha").value = "";
+            mostrarAreaLogada();
+          }).catch(function (e) {
+            btn.disabled = false;
+            btn.textContent = "Entrar";
+            mostrarMsg(msgLogin, e.message || "Erro de conexão ao entrar.", "erro");
+          });
+        });
+
+        el("btn-sair").addEventListener("click", function () {
+          sb.auth.signOut().then(function () { mostrarLogin(); });
+        });
+
+        if (!sb) {
+          telaLogin.hidden = false;
+          var btnOff = el("btn-entrar");
+          btnOff.disabled = true;
+          mostrarMsg(msgLogin, "Não foi possível carregar a biblioteca de autenticação. Verifique sua conexão com a internet e recarregue a página.", "erro");
+          return;
+        }
+
+        sb.auth.getSession().then(function (res) {
+          var sessao = res.data && res.data.session;
+          if (sessao && sessao.user) {
+            usuarioAtual = sessao.user;
+            mostrarAreaLogada();
+          } else {
+            mostrarLogin();
+          }
+        }).catch(function () { mostrarLogin(); });
+
+        sb.auth.onAuthStateChange(function (_evento, sessao) {
+          if (!sessao && usuarioAtual) { mostrarLogin(); }
+        });
+      })();
+    </script>
+  </body>
+</html>

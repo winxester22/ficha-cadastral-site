@@ -171,6 +171,7 @@
       }
       .selo-papel-admin { background: var(--badge-bg); color: var(--badge-text); }
       .selo-papel-supervisor { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+      .selo-papel-subadmin { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; }
       .selo-papel-vistoriador { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border-soft); }
       .papel-select {
         display: block; margin-top: 0.4rem; padding: 0.3rem 0.5rem;
@@ -230,7 +231,7 @@
           <a class="btn-vistorias" href="https://winxester22.github.io/ficha-cadastral-site/vistorias.html">Vistorias</a>
           <a class="btn-orgaos" href="https://winxester22.github.io/ficha-cadastral-site/orgaos.html">Órgãos e siglas</a>
         </div>
-        <p>Cadastro e gerenciamento dos logins de vistoriador. Acesso restrito ao administrador.</p>
+        <p>Cadastro e gerenciamento dos logins de vistoriador. Acesso restrito ao administrador, ao subadministrador e aos supervisores.</p>
         <div class="sessao" id="sessao-info" hidden>
           <span id="sessao-texto"></span>
           <button type="button" class="btn-link" id="btn-sair">Sair</button>
@@ -401,6 +402,12 @@
           return partes[0] + " " + sobrenome;
         }
 
+        function rotuloPapel(papel) {
+          if (papel === "supervisor") return "Supervisor";
+          if (papel === "subadmin") return "Subadministrador";
+          return "Vistoriador";
+        }
+
         function formatarData(valor) {
           if (!valor) return "—";
           var d = new Date(valor);
@@ -473,7 +480,7 @@
               papelDoUsuario = null;
               souAdmin = false;
               conteudoAdmin.hidden = true;
-              bloqueio.textContent = erroDaResposta(r, "Só o administrador pode gerenciar vistoriadores.");
+              bloqueio.textContent = erroDaResposta(r, "Só o administrador, o subadministrador e os supervisores podem gerenciar vistoriadores.");
               bloqueio.hidden = false;
               return;
             }
@@ -583,12 +590,15 @@
             } else if (v.papel === "supervisor") {
               seloPapel.className = "selo-papel selo-papel-supervisor";
               seloPapel.textContent = "Supervisor";
+            } else if (v.papel === "subadmin") {
+              seloPapel.className = "selo-papel selo-papel-subadmin";
+              seloPapel.textContent = "Subadministrador";
             } else {
               seloPapel.className = "selo-papel selo-papel-vistoriador";
               seloPapel.textContent = "Vistoriador";
             }
             tdPapel.appendChild(seloPapel);
-            if (souAdmin && !v.ehAdmin) {
+            if ((souAdmin || papelDoUsuario === "subadmin") && !v.ehAdmin) {
               var selPapel = document.createElement("select");
               selPapel.className = "papel-select";
               selPapel.setAttribute("aria-label", "Definir papel de " + (v.nome || v.email || "vistoriador"));
@@ -598,9 +608,13 @@
               var opSup = document.createElement("option");
               opSup.value = "supervisor";
               opSup.textContent = "Supervisor";
+              var opSub = document.createElement("option");
+              opSub.value = "subadmin";
+              opSub.textContent = "Subadministrador";
               selPapel.appendChild(opVist);
               selPapel.appendChild(opSup);
-              selPapel.value = v.papel === "supervisor" ? "supervisor" : "vistoriador";
+              selPapel.appendChild(opSub);
+              selPapel.value = (v.papel === "supervisor" || v.papel === "subadmin") ? v.papel : "vistoriador";
               selPapel.addEventListener("change", function () { definirPapel(v, selPapel); });
               tdPapel.appendChild(selPapel);
             }
@@ -633,13 +647,17 @@
                 tdAcoes.appendChild(btnAcessoSup);
               }
             } else {
-              tdAcoes.appendChild(botao("Editar", "btn-secundario btn-mini", function () {
-                editandoId = v.id;
-                renderizarTabela();
-                var campo = el("edit-nome-" + v.id);
-                if (campo) campo.focus();
-              }));
-              tdAcoes.appendChild(botao("Redefinir senha", "btn-secundario btn-mini", function () { abrirModalSenha(v); }));
+              // Admin e subadministrador: todas as ações. O subadmin não
+              // mexe no perfil do administrador (a linha dele fica sem botões).
+              if (!(papelDoUsuario === "subadmin" && v.ehAdmin)) {
+                tdAcoes.appendChild(botao("Editar", "btn-secundario btn-mini", function () {
+                  editandoId = v.id;
+                  renderizarTabela();
+                  var campo = el("edit-nome-" + v.id);
+                  if (campo) campo.focus();
+                }));
+                tdAcoes.appendChild(botao("Redefinir senha", "btn-secundario btn-mini", function () { abrirModalSenha(v); }));
+              }
               if (!v.ehAdmin) {
                 var btnAcesso = botao(v.aprovado ? "Bloquear" : "Liberar", "btn-secundario btn-mini", function () { alternarAcesso(v, btnAcesso); });
                 tdAcoes.appendChild(btnAcesso);
@@ -676,7 +694,7 @@
 
         function definirPapel(v, selEl) {
           var novoPapel = selEl.value;
-          var papelAnterior = v.papel === "supervisor" ? "supervisor" : "vistoriador";
+          var papelAnterior = (v.papel === "supervisor" || v.papel === "subadmin") ? v.papel : "vistoriador";
           selEl.disabled = true;
           chamarFuncao("definir-papel", { id: v.id, papel: novoPapel }).then(function (r) {
             if (r.status >= 400 || r.dados.ok === false) {
@@ -685,7 +703,7 @@
               selEl.value = papelAnterior;
               return;
             }
-            mostrarMsg(msgGeral, (r.dados.mensagem) || ((v.nome || v.email) + " agora é " + (novoPapel === "supervisor" ? "supervisor." : "vistoriador.")), "ok");
+            mostrarMsg(msgGeral, (r.dados.mensagem) || ((v.nome || v.email) + " agora é " + rotuloPapel(novoPapel) + "."), "ok");
             carregarLista();
           }).catch(function (e) {
             mostrarMsg(msgGeral, e.message || "Erro de conexão ao alterar o papel.", "erro");

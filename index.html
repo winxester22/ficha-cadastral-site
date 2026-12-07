@@ -161,11 +161,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     ${pA("Área Construída Total (m²)",t.areaConstruidaTotal)}
 
     ${t.fotos&&t.fotos.length?`<h3>Fotos do Imóvel</h3><div class="fotos">${t.fotos.map(n=>`<img src="${n}" alt="Foto do imóvel">`).join("")}</div>`:""}
-    <div class="local-data">Dourados, ${new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"})}.</div>
     <div class="assinaturas">
       <div class="assinatura"><div class="linha"></div>${r?`<div class="nome">${Od(r)}</div><div class="cargo">Vistoriador &ndash; Prefeitura Municipal de Dourados/MS</div>`:'<div class="nome">Assinatura do Vistoriador</div>'}</div>
       <div class="assinatura"><div class="linha"></div><div class="nome">Assinatura do Responsável</div></div>
     </div>
+    <div class="local-data">Dourados, ${new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"})}.</div>
   </div>
 </div>
 </body>

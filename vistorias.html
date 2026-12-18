@@ -175,6 +175,7 @@ if (window.tailwind) {
         <h3 class="text-base font-bold">Detalhes da ficha</h3>
         <span id="detInscricaoBadge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800"></span>
         <span class="flex-1"></span>
+        <button id="btnEditarDetalhes" class="hidden min-h-[36px] px-3.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">Editar</button>
         <button id="btnImprimirDetalhes" class="hidden min-h-[36px] px-3.5 rounded-lg bg-prefeitura-700 hover:bg-prefeitura-800 text-white text-sm font-semibold">Imprimir</button>
         <button id="btnFecharDetalhes" class="min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium">Fechar</button>
       </div>
@@ -249,6 +250,8 @@ if (window.tailwind) {
   var detailsBody = document.getElementById('detailsBody');
   var detInscricaoBadge = document.getElementById('detInscricaoBadge');
   var btnImprimirDetalhes = document.getElementById('btnImprimirDetalhes');
+  var btnEditarDetalhes = document.getElementById('btnEditarDetalhes');
+  function podeEditar(){ return state.ehAdmin || state.papel === 'subadmin'; }
   var lightbox = document.getElementById('lightbox');
   var lightboxImg = document.getElementById('lightboxImg');
 
@@ -368,7 +371,7 @@ if (window.tailwind) {
     state.fichas = []; state.pendingDelete = null;
     detailsSection.classList.add('hidden');
     state.fichaDetalhe = null;
-    btnImprimirDetalhes.classList.add('hidden');
+    btnImprimirDetalhes.classList.add('hidden'); btnEditarDetalhes.classList.add('hidden');
     deleteConfirm.classList.add('hidden');
     mostrarTela('login');
   }
@@ -489,6 +492,9 @@ if (window.tailwind) {
 
     // Tabela desktop
     tbody.innerHTML = lista.map(function(f){
+      var editarBtn = podeEditar()
+        ? '<button data-editar="' + esc(f.id) + '" class="min-h-[36px] px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold ml-1.5">Editar</button>'
+        : '';
       var excluirBtn = (state.ehAdmin || state.papel === 'subadmin')
         ? '<button data-excluir="' + esc(f.id) + '" class="min-h-[36px] px-3 rounded-lg border border-red-300 dark:border-red-900 text-red-600 dark:text-red-400 text-sm font-medium hover:bg-red-50 dark:hover:bg-red-950/40 ml-1.5">Excluir</button>'
         : '';
@@ -501,6 +507,7 @@ if (window.tailwind) {
         + '<td class="px-4 py-3 text-right whitespace-nowrap">'
         +   '<button data-ver="' + esc(f.id) + '" class="min-h-[36px] px-3.5 rounded-lg bg-prefeitura-700 hover:bg-prefeitura-800 text-white text-sm font-semibold">Ver</button>'
         +   '<button data-imprimir="' + esc(f.id) + '" class="min-h-[36px] px-3 rounded-lg border border-prefeitura-600 text-prefeitura-700 dark:text-prefeitura-100 text-sm font-medium hover:bg-prefeitura-50 dark:hover:bg-slate-800 ml-1.5">Imprimir</button>'
+        +   editarBtn
         +   excluirBtn
         + '</td></tr>';
     }).join('');
@@ -508,6 +515,9 @@ if (window.tailwind) {
 
     // Cards mobile
     cardsWrap.innerHTML = lista.map(function(f){
+      var editarBtn = podeEditar()
+        ? '<button data-editar="' + esc(f.id) + '" class="flex-1 min-h-[44px] px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold">Editar</button>'
+        : '';
       var excluirBtn = (state.ehAdmin || state.papel === 'subadmin')
         ? '<button data-excluir="' + esc(f.id) + '" class="flex-1 min-h-[44px] px-3 rounded-lg border border-red-300 dark:border-red-900 text-red-600 dark:text-red-400 font-medium">Excluir</button>'
         : '';
@@ -524,6 +534,7 @@ if (window.tailwind) {
         + '<div class="flex gap-2 mt-4">'
         +   '<button data-ver="' + esc(f.id) + '" class="flex-1 min-h-[44px] px-3 rounded-lg bg-prefeitura-700 hover:bg-prefeitura-800 text-white font-semibold">Ver</button>'
         +   '<button data-imprimir="' + esc(f.id) + '" class="flex-1 min-h-[44px] px-3 rounded-lg border border-prefeitura-600 text-prefeitura-700 dark:text-prefeitura-100 font-medium">Imprimir</button>'
+        +   editarBtn
         +   excluirBtn
         + '</div></article>';
     }).join('');
@@ -535,6 +546,8 @@ if (window.tailwind) {
     if(verBtn){ verFicha(verBtn.getAttribute('data-ver')); return; }
     var impBtn = ev.target.closest ? ev.target.closest('[data-imprimir]') : null;
     if(impBtn){ imprimirDaLista(impBtn.getAttribute('data-imprimir')); return; }
+    var edBtn = ev.target.closest ? ev.target.closest('[data-editar]') : null;
+    if(edBtn){ editarFicha(edBtn.getAttribute('data-editar')); return; }
     var exBtn = ev.target.closest ? ev.target.closest('[data-excluir]') : null;
     if(exBtn){ pedirExclusao(exBtn.getAttribute('data-excluir')); return; }
     var fotoBtn = ev.target.closest ? ev.target.closest('[data-foto]') : null;
@@ -575,7 +588,7 @@ if (window.tailwind) {
         detailsSection.classList.add('hidden');
         state.fichaAbertaId = null;
         state.fichaDetalhe = null;
-        btnImprimirDetalhes.classList.add('hidden');
+        btnImprimirDetalhes.classList.add('hidden'); btnEditarDetalhes.classList.add('hidden');
       }
       mostrarMsg('Ficha excluída do servidor.', 'ok');
       await carregarFichas();
@@ -591,17 +604,20 @@ if (window.tailwind) {
     detailsSection.classList.add('hidden');
     state.fichaAbertaId = null;
     state.fichaDetalhe = null;
-    btnImprimirDetalhes.classList.add('hidden');
+    btnImprimirDetalhes.classList.add('hidden'); btnEditarDetalhes.classList.add('hidden');
   });
   btnImprimirDetalhes.addEventListener('click', function(){
     if(state.fichaDetalhe) imprimirFichaPainel(state.fichaDetalhe);
+  });
+  btnEditarDetalhes.addEventListener('click', function(){
+    if(state.fichaDetalhe) editarFicha(state.fichaDetalhe.id, state.fichaDetalhe);
   });
 
   async function verFicha(id){
     limparMsg();
     detailsSection.classList.remove('hidden');
     state.fichaDetalhe = null;
-    btnImprimirDetalhes.classList.add('hidden');
+    btnImprimirDetalhes.classList.add('hidden'); btnEditarDetalhes.classList.add('hidden');
     detInscricaoBadge.textContent = 'Carregando…';
     detailsBody.innerHTML = '<p class="text-sm text-slate-500">Carregando detalhes da ficha…</p>';
     detailsSection.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -613,6 +629,7 @@ if (window.tailwind) {
       state.fichaAbertaId = id;
       state.fichaDetalhe = r.data.ficha;
       btnImprimirDetalhes.classList.remove('hidden');
+      if(podeEditar()) btnEditarDetalhes.classList.remove('hidden');
       renderDetalhes(r.data.ficha);
     } catch(err){
       detInscricaoBadge.textContent = '';
@@ -899,6 +916,106 @@ if (window.tailwind) {
     } catch(err){
       try { w.close(); } catch(e){}
       mostrarMsg(err.message || 'Não foi possível carregar a ficha para imprimir.', 'erro');
+    }
+  }
+
+
+  // ---------- Editar (admin e subadmin) ----------
+  // Busca a ficha completa, grava neste aparelho no mesmo formato do
+  // formulário (localStorage fichasVistoria + fotos no IndexedDB
+  // fichaCadastral) e abre o formulário já em modo de edição. O
+  // marcador _editarServidor faz o formulário gravar de volta pela
+  // Edge Function atualizar-ficha, preservando o dono da ficha — o
+  // sync normal (RLS) só deixa o próprio vistoriador gravar.
+  function salvarFotosLocal(fichaId, fotosDataUrl){
+    return new Promise(function(resolve){
+      var req = indexedDB.open('fichaCadastral', 2);
+      req.onupgradeneeded = function(){
+        var db = req.result;
+        if(!db.objectStoreNames.contains('pdfs')){
+          var store = db.createObjectStore('pdfs', { keyPath: 'id', autoIncrement: true });
+          store.createIndex('dia', 'dia', { unique: false });
+        }
+        if(!db.objectStoreNames.contains('fotos')){
+          db.createObjectStore('fotos', { keyPath: 'fichaId' });
+        }
+      };
+      req.onsuccess = function(){
+        try {
+          var tx = req.result.transaction('fotos', 'readwrite');
+          tx.objectStore('fotos').put({ fichaId: fichaId, fotos: fotosDataUrl });
+          tx.oncomplete = function(){ resolve(true); };
+          tx.onerror = function(){ resolve(false); };
+        } catch(e){ resolve(false); }
+      };
+      req.onerror = function(){ resolve(false); };
+    });
+  }
+
+  function fotoParaDataUrl(url){
+    return fetch(url).then(function(r){
+      if(!r.ok) throw new Error('foto');
+      return r.blob();
+    }).then(function(blob){
+      return new Promise(function(resolve, reject){
+        var leitor = new FileReader();
+        leitor.onload = function(){ resolve(leitor.result); };
+        leitor.onerror = reject;
+        leitor.readAsDataURL(blob);
+      });
+    }).catch(function(){ return null; });
+  }
+
+  async function editarFicha(id, fichaJaCarregada){
+    if(!podeEditar()) return;
+    limparMsg();
+    mostrarMsg('Preparando a ficha para edição…');
+    try {
+      var ficha = fichaJaCarregada;
+      if(!ficha){
+        var r = await chamarFuncao({ acao: 'ver-ficha', id: id });
+        if(!r.data || r.data.ok === false || !r.data.ficha){
+          throw new Error((r.data && (r.data.erro || r.data.error || r.data.mensagem)) || 'Não foi possível carregar a ficha para editar.');
+        }
+        ficha = r.data.ficha;
+      }
+      var dados = ficha.dados || {};
+      var local = {};
+      Object.keys(dados).forEach(function(k){ local[k] = dados[k]; });
+      local.id = ficha.id;
+      if(!local.inscricaoImobiliaria) local.inscricaoImobiliaria = ficha.inscricao || '';
+      if(!local.vistoriadorNome) local.vistoriadorNome = ficha.vistoriadorNome || '';
+      if(!local.timestamp) local.timestamp = ficha.criadoEm || new Date().toISOString();
+      local._editarServidor = { donoId: ficha.vistoriadorId || null, vistoriadorNome: ficha.vistoriadorNome || '' };
+      // 'sincronizada' para o formulário não tentar subir a ficha pelo
+      // sync normal ao abrir; ao salvar a edição ele marca pendente e
+      // grava pela Edge Function.
+      local.syncStatus = 'sincronizada';
+      delete local.fotos;
+
+      var locais = [];
+      try { locais = JSON.parse(localStorage.getItem('fichasVistoria') || '[]'); } catch(e){ locais = []; }
+      if(!Array.isArray(locais)) locais = [];
+      var idx = locais.findIndex(function(f){ return String(f.id) === String(ficha.id); });
+      if(idx >= 0) locais[idx] = local; else locais.push(local);
+      localStorage.setItem('fichasVistoria', JSON.stringify(locais));
+
+      // Fotos: baixa pelos links assinados e guarda como data URL, do
+      // mesmo jeito que o formulário guarda as dele. Se alguma falhar,
+      // avisa e não segue (para não apagar foto do servidor ao salvar).
+      var urls = Array.isArray(ficha.fotos) ? ficha.fotos.filter(Boolean) : [];
+      var dataUrls = [];
+      for(var i = 0; i < urls.length; i++){
+        var du = await fotoParaDataUrl(urls[i]);
+        if(!du) throw new Error('Não foi possível baixar todas as fotos da ficha. Tente de novo; nada foi alterado no servidor.');
+        dataUrls.push(du);
+      }
+      var gravou = await salvarFotosLocal(ficha.id, dataUrls);
+      if(!gravou) throw new Error('Não foi possível guardar as fotos neste aparelho. Nada foi alterado no servidor.');
+
+      window.location.href = 'https://winxester22.github.io/ficha-cadastral-site/?editar=' + encodeURIComponent(ficha.id);
+    } catch(err){
+      mostrarMsg(err.message || 'Não foi possível preparar a edição da ficha.', 'erro');
     }
   }
 

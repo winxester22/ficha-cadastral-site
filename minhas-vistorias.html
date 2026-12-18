@@ -234,7 +234,7 @@ if (window.tailwind) {
   }
   function fmtArea(v){
     if(v === null || v === undefined || v === '') return '—';
-    var n = Number(v);
+    var n = Number(String(v).replace(',', '.'));
     if(isNaN(n)) return esc(v);
     return n.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' m²';
   }

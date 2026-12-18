@@ -785,7 +785,7 @@ if (window.tailwind) {
       return '<div class="campo"><span class="rotulo">' + rotulo + '</span><span class="valor">' + esc(txt(valor)) + '</span></div>';
     }
     var unidades = (ficha.unidades || []).map(function(u){
-      return '<h3>Unidade ' + esc(u.unidade || '') + '</h3>'
+      return '<div class="unidade"><h3>Unidade ' + esc(u.unidade || '') + '</h3>'
         + '<div class="grade">'
         + campo('Pavimento', u.pavimento)
         + campo('Área Construída (m²)', fmtAreaNum(u.areaConstruida))
@@ -795,7 +795,7 @@ if (window.tailwind) {
         + campo('Idade Aparente', u.idadeAparente)
         + campo('Conservação', u.conservacao)
         + '</div>'
-        + campo('Observações da Unidade', u.observacoes);
+        + campo('Observações da Unidade', u.observacoes) + '</div>';
     }).join('');
     var vistoriador = (ficha.vistoriadorNome || '').trim();
     var fotosHtml = ficha.fotos.length
@@ -827,6 +827,10 @@ if (window.tailwind) {
       + '  .fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }\n'
       + '  .fotos img { width: 100%; height: 52mm; object-fit: cover; border: 1px solid #999; }\n'
       + '  .local-data { margin-top: 10px; font-size: 12pt; text-align: right; }\n'
+      + '  .unidade { break-inside: avoid; page-break-inside: avoid; }\n'
+      + '  h3 { break-after: avoid; page-break-after: avoid; }\n'
+      + '  .fotos img { break-inside: avoid; page-break-inside: avoid; }\n'
+      + '  .fechamento { break-inside: avoid; page-break-inside: avoid; }\n'
       + '  .assinaturas { display: flex; gap: 40px; margin-top: 8px; break-inside: avoid; }\n'
       + '  .assinatura { flex: 1; text-align: center; }\n'
       + '  .assinatura .linha { margin-top: 32px; border-top: 1px solid #111; padding-top: 4px; }\n'
@@ -857,13 +861,13 @@ if (window.tailwind) {
       + unidades
       + campo('Área Construída Total (m²)', fmtAreaNum(ficha.areaConstruidaTotal))
       + fotosHtml
-      + '    <div class="assinaturas">\n'
+      + '    <div class="fechamento">\n    <div class="assinaturas">\n'
       + '      <div class="assinatura"><div class="linha"></div>' + (vistoriador
           ? '<div class="nome">' + esc(vistoriador) + '</div><div class="cargo">Vistoriador &ndash; Prefeitura Municipal de Dourados/MS</div>'
           : '<div class="nome">Assinatura do Vistoriador</div>') + '</div>\n'
       + '      <div class="assinatura"><div class="linha"></div><div class="nome">Assinatura do Responsável</div></div>\n'
       + '    </div>\n'
-      + '    <div class="local-data">Dourados, ' + new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) + '.</div>\n'
+      + '    <div class="local-data">Dourados, ' + new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) + '.</div>\n    </div>\n'
       + '  </div>\n</div>\n</body>\n</html>';
   }
 
